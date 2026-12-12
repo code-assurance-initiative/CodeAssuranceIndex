@@ -10,6 +10,7 @@ report ([CHALLENGE.md](../CHALLENGE.md)).
 | [../../rubrics/](../../rubrics/) | The rubric catalogs, one frozen version per directory |
 | [../ENGINE-QUALIFICATION.md](../ENGINE-QUALIFICATION.md) | How an engine qualifies to publish a CAI *(draft)* |
 | [cai-delivery-package.md](cai-delivery-package.md) | The signed delivery package |
+| [subject-tags.md](subject-tags.md) | What kind of software a measured codebase is: the values, and when a producer may state one |
 | [cai-registry.md](cai-registry.md) | The registry API |
 | [../GOVERNANCE.md](../GOVERNANCE.md) · [../IPR.md](../IPR.md) | How the standard is changed, and under what terms it is used |
 

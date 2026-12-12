@@ -135,6 +135,14 @@ public static class SurveyPageBuilder
                 ("footnote", DarkLensNote(verdict)))));
         }
 
+        // What kind of software it is, in the standard's words (docs/spec/subject-tags.md); no tags, no section.
+        if (SubjectTagWords.Sentences(subject.Tags, latest.Producer.Name) is { } kind)
+        {
+            sections.Add(PageNodes.Section(null, "kind-of-software",
+                PageNodes.Heading(2, "What kind of software this is"),
+                PageNodes.RichText(PageProse.Paragraph(PageProse.Escape(kind)))));
+        }
+
         // What the codebase IS, and how it got to this number — the producer's own two documents, carried
         // inside the signed payload so the signature that covers the score covers the description too.
         sections.Add(Prose(

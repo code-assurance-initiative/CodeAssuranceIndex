@@ -192,6 +192,167 @@
                   ]
                 }
               }
+            },
+            "tags": {
+              "description": "What kind of software the subject is, as the producer states it: docs/spec/subject-tags.md. ADDED AT MINOR 1.4. DESCRIPTIVE, never folded into the CAI. A value that is not listed says nothing: it does not say the subject lacks the property.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "architecture": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "precision",
+                      "judged"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "vertical-slices",
+                          "clean-hexagonal-onion",
+                          "ddd-tactical",
+                          "cqrs"
+                        ]
+                      },
+                      "precision": {
+                        "description": "Of the codebases the producer gave this value in its check, the share where the judges agreed.",
+                        "type": "number",
+                        "minimum": 0.75,
+                        "maximum": 1
+                      },
+                      "judged": {
+                        "description": "How many codebases that share is taken over.",
+                        "type": "integer",
+                        "minimum": 10
+                      }
+                    }
+                  }
+                },
+                "frameworks": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "precision",
+                      "judged"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "aspnetcore",
+                          "fastapi",
+                          "react",
+                          "spring-boot"
+                        ]
+                      },
+                      "precision": {
+                        "description": "Of the codebases the producer gave this value in its check, the share where the judges agreed.",
+                        "type": "number",
+                        "minimum": 0.75,
+                        "maximum": 1
+                      },
+                      "judged": {
+                        "description": "How many codebases that share is taken over.",
+                        "type": "integer",
+                        "minimum": 10
+                      }
+                    }
+                  }
+                },
+                "platforms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "precision",
+                      "judged"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "android",
+                          "ios"
+                        ]
+                      },
+                      "precision": {
+                        "description": "Of the codebases the producer gave this value in its check, the share where the judges agreed.",
+                        "type": "number",
+                        "minimum": 0.75,
+                        "maximum": 1
+                      },
+                      "judged": {
+                        "description": "How many codebases that share is taken over.",
+                        "type": "integer",
+                        "minimum": 10
+                      }
+                    }
+                  }
+                },
+                "industry": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "precision",
+                    "judged"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "enum": [
+                        "agriculture-food",
+                        "developer-tools-infrastructure",
+                        "education",
+                        "energy-utilities",
+                        "finance-banking",
+                        "general-business-software",
+                        "healthcare-life-sciences",
+                        "insurance",
+                        "learning-and-examples",
+                        "manufacturing-industrial",
+                        "media-entertainment-games",
+                        "professional-services",
+                        "public-sector",
+                        "real-estate-construction",
+                        "research-science",
+                        "retail-ecommerce",
+                        "security",
+                        "telecommunications",
+                        "transport-logistics",
+                        "travel-hospitality"
+                      ]
+                    },
+                    "precision": {
+                      "description": "Of the codebases the producer gave this value in its check, the share where the judges agreed.",
+                      "type": "number",
+                      "minimum": 0.75,
+                      "maximum": 1
+                    },
+                    "judged": {
+                      "description": "How many codebases that share is taken over.",
+                      "type": "integer",
+                      "minimum": 10
+                    }
+                  }
+                }
+              }
             }
           }
         },
