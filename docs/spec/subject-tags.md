@@ -10,10 +10,10 @@ carry them in `subject.tags` ([cai-delivery-package.md](cai-delivery-package.md)
 
 ```json
 "tags": {
-  "architecture": [{ "value": "vertical-slices", "precision": 0.80, "judged": 45 }],
-  "frameworks":   [{ "value": "aspnetcore", "precision": 0.95, "judged": 34 }],
-  "platforms":    [{ "value": "android", "precision": 0.97, "judged": 36 }],
-  "industry":      { "value": "healthcare-life-sciences", "precision": 0.93, "judged": 15 }
+  "architecture": [{ "value": "vertical-slices", "precision": 0.80, "judged": 40 }],
+  "frameworks":   [{ "value": "aspnetcore", "precision": 1.00, "judged": 12 }],
+  "platforms":    [{ "value": "android", "precision": 1.00, "judged": 12 }],
+  "industry":      { "value": "healthcare-life-sciences", "precision": 0.92, "judged": 12 }
 }
 ```
 
@@ -33,7 +33,8 @@ from the tags. A comparison between codebases that carry a value can.
 
 A wrong tag is worse than none. A producer states a value only when it has checked how often it is right about it:
 
-1. on codebases it did not use to build or tune its tagging;
+1. on codebases it did not use to build or tune its tagging, drawn at random from all those it gave the value. A collection put
+   together to contain the value makes the producer look more often right than it is;
 2. against at least three judges who read the code, work apart and do not see the producer's answer. A judge may be a person or a
    language model. The right answer is what most of them say;
 3. with at least 10 codebases it gave the value, and a precision of at least 0.75.

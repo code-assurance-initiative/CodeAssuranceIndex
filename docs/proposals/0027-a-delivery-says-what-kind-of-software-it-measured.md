@@ -32,8 +32,8 @@ answers cannot be compared, which is the problem a standard exists to solve.
    `schemas/cai-delivery-1.0.schema.json` gates it.
 2. **The standard owns the words.** A new page, [subject-tags.md](../spec/subject-tags.md), defines every value by the property it names.
    The schema refuses a value that is not on it. A new value is added by pull request: it moves no score.
-3. **A producer states only what it has checked.** Page §2: on codebases it did not tune on, against at least three independent judges,
-   with at least 10 codebases and a precision of at least 0.75. Each tag carries its precision and the number behind it.
+3. **A producer states only what it has checked.** Page §2: on codebases it did not tune on, drawn at random from those it gave the
+   value, against at least three independent judges, with at least 10 codebases and a precision of at least 0.75. Each tag carries its precision and the number behind it.
 4. **A tag never scores**, and a value that is not stated says nothing. Page §1.
 5. **The survey page shows the tags** in the standard's words, under who stated them. A codebase with none shows nothing.
 
@@ -49,8 +49,8 @@ never enters the signed form, and a test holds that.
 - **A field in the evidence bundle**, where descriptive figures such as `busFactor` travel. It needs no schema change, because the bundle
   admits unknown fields. But the bundle is what the score folds from, and every producer would choose its own words. What a codebase *is*
   belongs beside its languages.
-- **Only values with a precision of 0.90 or more.** It would leave out several architecture values that are right four times in five, and
-  hide that they are. With the precision on the tag, a reader who needs 0.90 can choose those. The floor of 0.75 keeps out a value that is
+- **Only values with a precision of 0.90 or more.** It would leave out a value that is right four times in five, and hide
+  that it is. With the precision on the tag, a reader who needs 0.90 can choose those. The floor of 0.75 keeps out a value that is
   wrong more than one time in four.
 - **No floor, only the number.** The standard chose that for what an engine *finds* (decision 0024), where the measure is the standard's
   own. Here it is the producer's, about a word that readers will group by without reading the number beside it.
@@ -61,7 +61,8 @@ never enters the signed form, and a test holds that.
 
 ## Questions for the decider
 
-1. Is 0.75 over 10 codebases the right floor? The proposer thinks so for a first version: it is the bar at which the first engine's
-   architecture values were accepted for use, and the number travels with the tag.
+1. Is 0.75 over 10 codebases the right floor? The proposer thinks so for a first version, because the number travels with the tag. The
+   proposer's own engine meets it today for three frameworks, one platform and six industries. Its architecture values are checked only on
+   a collection put together to contain them, so it may not state them until they are checked on a random draw.
 2. May a language model be a judge? The page says yes, as it may be for the standard's own drafts (decision 0024), provided the judges
    work apart and do not see the producer's answer.
