@@ -56,7 +56,7 @@ A package is exactly two members: the `payload` (signed content) and the detache
 | `issuedAt` | string | Sign time, RFC 3339 UTC. |
 | `issuer` | object | `{ name, keyId }` — who signed (cai) and which key. `keyId` selects the verification key. |
 | `producer` | object | `{ name, scanner?, scannerVersion? }` — who **measured** the code. Stamped by cai from the authenticated producer, so it cannot be forged by a sharer. |
-| `subject` | object | `{ repository, commit?, host? }` — repo identity (git-independent provenance). |
+| `subject` | object | `{ repository, commit?, host?, languages?, origin?, tags? }` — repo identity (git-independent provenance), what it is written in, and what kind of software it is ([subject-tags.md](subject-tags.md), MINOR 1.4). Tags are descriptive only, never scored. |
 | `rubricVersion` | string | The frozen rubric the verdict was computed under (e.g. `rubric-2026.08.15`). |
 | `qualityBar` | string \| null | The band cutline profile (absent ⇒ production baseline). |
 | `measurement` | object | `{ measuredLoc?, productionLoc, analyzableProjects, scannedAt? }` — scale provenance (never re-folded). |
@@ -149,7 +149,7 @@ frozen-forever discipline as rubric versions ([ADR-0004](../adr/0004-versioned-f
 
 - **MINOR bump** — additive, backward-compatible (new optional fields). Verifiers ignore unknown fields; old packages
   keep verifying. 1.1 added `subject.languages`, `subject.origin` and `evidence.securityReading`; 1.2 added
-  `narration`; 1.3 added `reports`.
+  `narration`; 1.3 added `reports`; 1.4 added `subject.tags`.
 - **MAJOR bump** — a breaking shape or trust change (removed/renamed/retyped required field, or a new
   canonicalization/signature scheme). Verifiers **must reject** a MAJOR they do not implement.
 - `schemaVersion` is inside the signed payload, so the version cannot be stripped or downgraded on the wire.

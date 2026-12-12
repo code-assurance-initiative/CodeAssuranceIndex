@@ -94,9 +94,9 @@ public sealed class ReportsRideInTheDeliveryTests
     }
 
     [Fact]
-    public void The_format_version_moved_to_one_point_three()
+    public void The_format_version_is_the_newest_minor()
     {
-        Assert.Equal("1.3", DeliverySchema.Current);
+        Assert.Equal("1.4", DeliverySchema.Current);
         Assert.Equal(1, DeliverySchema.MajorOf(DeliverySchema.Current));
     }
 

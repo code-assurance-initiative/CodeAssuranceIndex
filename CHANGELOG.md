@@ -24,6 +24,10 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **A delivery says what kind of software it measured** ([decision 0027](docs/decisions/0027-a-delivery-says-what-kind-of-software-it-measured.md)):
+  the package gains the optional `subject.tags` (MINOR 1.4): architecture, frameworks, platforms and industry, in the words
+  [subject-tags.md](docs/spec/subject-tags.md) defines, each with how often the producer was right about it when it was checked. The
+  survey page shows them. No score moves, and a package without tags verifies byte for byte as before.
 - **D29's page says what the dimension measures, not how** ([decision 0024](docs/decisions/0024-a-definition-says-what-not-how.md)):
   its *Property* section said "Real static-analysis (SAST) findings", a method. It now states the property itself (security
   weaknesses of a recognised kind in the repository's own code and the files that run it) and names the kinds measured

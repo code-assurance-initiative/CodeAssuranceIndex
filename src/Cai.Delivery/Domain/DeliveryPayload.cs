@@ -182,6 +182,50 @@ public sealed record DeliverySubject
     /// argued with.</para>
     /// </remarks>
     [JsonPropertyName("origin")] public SubjectOrigin? Origin { get; init; }
+
+    /// <summary>What kind of software the subject is, as the producer states it (docs/spec/subject-tags.md). ADDED AT MINOR 1.4.
+    /// Descriptive: never folded into the CAI. Omitted when null, so a package without tags signs as it did before.</summary>
+    [JsonPropertyName("tags")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SubjectTags? Tags { get; init; }
+}
+
+/// <summary>The kinds of software a subject is. Each list is absent, never empty, and a value that is not listed says nothing: it does
+/// not say the subject lacks the property. The values are the standard's own (docs/spec/subject-tags.md §3), gated by the schema.</summary>
+public sealed record SubjectTags
+{
+    /// <summary>How the production code is organised, e.g. <c>vertical-slices</c>.</summary>
+    [JsonPropertyName("architecture")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SubjectTag>? Architecture { get; init; }
+
+    /// <summary>The frameworks the production code is built on, e.g. <c>spring-boot</c>.</summary>
+    [JsonPropertyName("frameworks")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SubjectTag>? Frameworks { get; init; }
+
+    /// <summary>The vendor platforms the application runs on, e.g. <c>android</c>.</summary>
+    [JsonPropertyName("platforms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SubjectTag>? Platforms { get; init; }
+
+    /// <summary>Whom the software serves, e.g. <c>healthcare-life-sciences</c>. At most one.</summary>
+    [JsonPropertyName("industry")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SubjectTag? Industry { get; init; }
+}
+
+/// <summary>One value, and how often the producer was right about it when it was checked (docs/spec/subject-tags.md §2).</summary>
+public sealed record SubjectTag
+{
+    /// <summary>A value the standard defines.</summary>
+    [JsonPropertyName("value")] public string Value { get; init; } = "";
+
+    /// <summary>Of the codebases the producer gave this value in its check, the share where the judges agreed.</summary>
+    [JsonPropertyName("precision")] public double Precision { get; init; }
+
+    /// <summary>How many codebases that share is taken over.</summary>
+    [JsonPropertyName("judged")] public int Judged { get; init; }
 }
 
 /// <summary>Where a subject's owner says they are, and how well that answer is known.</summary>

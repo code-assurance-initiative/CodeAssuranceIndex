@@ -1,0 +1,86 @@
+# Subject tags
+
+What kind of software a measured codebase is: how it is built up, what it is built with and which industry it serves. A delivery may
+carry them in `subject.tags` ([cai-delivery-package.md](cai-delivery-package.md) §3.1, MINOR 1.4,
+[decision 0027](../decisions/0027-a-delivery-says-what-kind-of-software-it-measured.md)).
+
+**A tag describes; it never scores.** No tag enters the CAI, a lens, a band or a dimension, and no value is better than another.
+
+## 1. Shape
+
+```json
+"tags": {
+  "architecture": [{ "value": "vertical-slices", "precision": 0.80, "judged": 45 }],
+  "frameworks":   [{ "value": "aspnetcore", "precision": 0.95, "judged": 34 }],
+  "platforms":    [{ "value": "android", "precision": 0.97, "judged": 36 }],
+  "industry":      { "value": "healthcare-life-sciences", "precision": 0.93, "judged": 15 }
+}
+```
+
+| Field | Notes |
+|---|---|
+| `architecture`, `frameworks`, `platforms` | Every value the producer states for the codebase, in alphabetical order. Absent, never empty. |
+| `industry` | At most one. Absent when the producer states none. |
+| `value` | A value from §3. |
+| `precision` | 0 to 1: of the codebases the producer gave this value in its check (§2), the share where the judges agreed with it. |
+| `judged` | How many codebases that share is taken over. |
+
+**A value that is not listed says nothing.** It does not say the codebase lacks the property: the producer may not have looked, may not
+have been sure, or may not be good enough at that value to state it. So a share of all codebases ("x % are hexagonal") cannot be read
+from the tags. A comparison between codebases that carry a value can.
+
+## 2. When a producer may state a value
+
+A wrong tag is worse than none. A producer states a value only when it has checked how often it is right about it:
+
+1. on codebases it did not use to build or tune its tagging;
+2. against at least three judges who read the code, work apart and do not see the producer's answer. A judge may be a person or a
+   language model. The right answer is what most of them say;
+3. with at least 10 codebases it gave the value, and a precision of at least 0.75.
+
+Where the producer is better at a value in some languages than in others, the check, the precision and the number are the language's own.
+The numbers are the producer's, not the standard's, and a page that shows a tag says who stated it. A codebase's owner disputes a tag
+where it disputes any other reading: with the producer ([CHALLENGE.md](../CHALLENGE.md) §3).
+
+## 3. Values
+
+A value names a property of the code, not how to find it. A new value is added here by pull request with its definition.
+
+**Architecture**: how the production code is organised. A codebase may have several.
+
+| Value | The production code … |
+|---|---|
+| `vertical-slices` | is grouped by feature or business area, and the groups do not depend on each other, only on what they share. A modular monolith is one. |
+| `clean-hexagonal-onion` | has a core that depends on no infrastructure; infrastructure and user interface depend on the core. |
+| `ddd-tactical` | models its domain with aggregates, entities, value objects and domain events. |
+| `cqrs` | separates the models or handlers that change state from those that read it. |
+
+**Frameworks**: what the production code is built on, as its build files and code show. `aspnetcore` (ASP.NET Core), `fastapi` (FastAPI),
+`react` (React), `spring-boot` (Spring Boot).
+
+**Platforms**: where the application runs, when that is one vendor's platform. `android` (Android), `ios` (iOS).
+
+**Industry**: whom the software serves.
+
+| Value | Serves |
+|---|---|
+| `agriculture-food` | farming, food production |
+| `developer-tools-infrastructure` | people who build or run software: libraries, frameworks, developer tools, databases |
+| `education` | schools, universities and training, in real use |
+| `energy-utilities` | power, water, heating |
+| `finance-banking` | banks, payments, investment, accounting |
+| `general-business-software` | any business: customer records, planning, documents |
+| `healthcare-life-sciences` | hospitals, patients, medicine, biology |
+| `insurance` | insurers |
+| `learning-and-examples` | a reader: a course, a tutorial, a demo, a sample or a starter template, not meant for real use |
+| `manufacturing-industrial` | factories, machines, industrial control |
+| `media-entertainment-games` | news, music, video, games |
+| `professional-services` | law, consulting, recruiting |
+| `public-sector` | government and public administration |
+| `real-estate-construction` | property, building |
+| `research-science` | research outside medicine and biology |
+| `retail-ecommerce` | shops, online and not |
+| `security` | people who protect or test systems |
+| `telecommunications` | network operators |
+| `transport-logistics` | transport, freight, vehicles, maps |
+| `travel-hospitality` | travel, hotels, restaurants |
