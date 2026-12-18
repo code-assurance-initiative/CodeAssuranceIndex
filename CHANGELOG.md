@@ -125,6 +125,14 @@ move a score for unchanged evidence mints a new rubric version (see
   7 days before proposing a newly published version; the a11y workflow runs on Node 22 rather than EOL Node 20.
 
 ### Changed
+- **A survey page's "Measured by" card claims the score only for the latest reading's producer**
+  ([decision 0003](docs/decisions/0003-survey-pages-link-the-producers-public-report.md)). Another producer's card stands
+  beside its own dated report: "behind the {date} measurement". Until now every card said "behind this score", so when the
+  current producer's newest delivery carried no report, a retired engine's older report named itself as the engine behind
+  a number it did not produce.
+- **The producer listing lets `cca.canine.dev` name `assert`** ([producers.json](producers/producers.json)): the public
+  corpus is measured through the engine directly (decision 0007), and Assert writes the public report of each of those
+  measurements, on assert.canine.dev (decision 0003, amendment 1: one engine measures, a product on it writes the report).
 - **The repository's canonical home is `code-assurance-initiative/CodeAssuranceIndex`.** The standard is moving to an
   organisation held in its own name rather than the company's, ahead of the steering group being formed. Every
   reference in this repository now points there: both packages' `RepositoryUrl`, the GitHub Packages source, the
