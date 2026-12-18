@@ -67,13 +67,19 @@
       "name": "Canine Code Analyzer",
       "homepage": "https://cca.canine.dev/",
       "mark": "cca",
-      "interests": "The Canine Code Analyzer is Canine Development ApS's engine, offered for anyone to build a product on; Assure, Assert and Assay measure through it. The Initiative's acting maintainer runs Canine Development.",
+      "interests": "The Canine Code Analyzer is Canine Development ApS's engine, offered for anyone to build a product on; Assure, Assert and Assay measure through it. The public corpus is measured through it directly, and Assert writes the public report of each of those measurements. The Initiative's acting maintainer runs Canine Development.",
       "systems": [
         {
           "id": "cca",
           "name": "Canine Code Analyzer",
           "homepage": "https://cca.canine.dev/",
           "mark": "cca"
+        },
+        {
+          "id": "assert",
+          "name": "Assert",
+          "homepage": "https://assert.canine.dev/",
+          "mark": "assert"
         }
       ],
       "badges": {
