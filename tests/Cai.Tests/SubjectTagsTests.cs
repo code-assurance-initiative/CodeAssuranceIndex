@@ -33,6 +33,22 @@ public sealed class SubjectTagsTests
         AssertRefused(Tags with { Industry = new SubjectTag { Value = "vertical-slices", Precision = 0.9, Judged = 40 } });
     }
 
+    /// <summary>Decision 0028: <c>flutter</c> is a framework value, from MINOR 1.5, and the survey page names it.</summary>
+    [Fact]
+    public void The_registry_admits_flutter_and_the_page_names_it()
+    {
+        var flutter = Tags with { Frameworks = [new SubjectTag { Value = "flutter", Precision = 0.9, Judged = 10 }] };
+
+        Assert.Empty(DeliveryPackageSchema.Validate(Document(With(flutter))));
+        Assert.Contains("Built on: Flutter (90% of 10).", JsonSerializer.Serialize(SurveyPageBuilder.Build(SurveyRecord.From([With(flutter)]))),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>Flutter is what the code is built on, not where it runs: the platforms do not admit it.</summary>
+    [Fact]
+    public void Flutter_is_not_a_platform() =>
+        AssertRefused(Tags with { Platforms = [new SubjectTag { Value = "flutter", Precision = 0.9, Judged = 10 }] });
+
     [Fact]
     public void The_registry_refuses_a_value_the_producer_is_wrong_about_too_often_or_has_hardly_checked()
     {

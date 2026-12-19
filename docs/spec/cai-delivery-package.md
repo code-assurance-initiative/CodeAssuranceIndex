@@ -149,7 +149,8 @@ frozen-forever discipline as rubric versions ([ADR-0004](../adr/0004-versioned-f
 
 - **MINOR bump** — additive, backward-compatible (new optional fields). Verifiers ignore unknown fields; old packages
   keep verifying. 1.1 added `subject.languages`, `subject.origin` and `evidence.securityReading`; 1.2 added
-  `narration`; 1.3 added `reports`; 1.4 added `subject.tags`.
+  `narration`; 1.3 added `reports`; 1.4 added `subject.tags`; 1.5 added the
+  framework value `flutter` ([decision 0028](../decisions/0028-flutter-is-a-framework-value.md)).
 - **MAJOR bump** — a breaking shape or trust change (removed/renamed/retyped required field, or a new
   canonicalization/signature scheme). Verifiers **must reject** a MAJOR they do not implement.
 - `schemaVersion` is inside the signed payload, so the version cannot be stripped or downgraded on the wire.

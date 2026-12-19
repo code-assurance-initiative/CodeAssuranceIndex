@@ -24,6 +24,9 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **Flutter is a framework value** ([decision 0028](docs/decisions/0028-flutter-is-a-framework-value.md)): `flutter` joins the
+  frameworks of [subject-tags.md](docs/spec/subject-tags.md) §3, the schema admits it and the survey page names it "Flutter". Package
+  MINOR 1.5. No score moves, and every 1.4 package stays valid.
 - **A delivery says what kind of software it measured** ([decision 0027](docs/decisions/0027-a-delivery-says-what-kind-of-software-it-measured.md)):
   the package gains the optional `subject.tags` (MINOR 1.4): architecture, frameworks, platforms and industry, in the words
   [subject-tags.md](docs/spec/subject-tags.md) defines, each with how often the producer was right about it when it was checked. The

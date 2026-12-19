@@ -112,3 +112,4 @@ Anything the proposer cannot settle alone. The decision answers each one.
 | [0025](0025-a-definition-decides-no-noise.md) | A definition decides no noise | 2026-11-25 | Accepted by [decision 0025](../decisions/0025-a-definition-decides-no-noise.md) |
 | [0026](0026-d28-reads-the-year-before-the-analysed-commit.md) | D28 reads the year before the analysed commit, and says so | 2026-12-03 | Accepted by [decision 0026](../decisions/0026-d28-reads-the-year-before-the-analysed-commit.md) |
 | [0027](0027-a-delivery-says-what-kind-of-software-it-measured.md) | A delivery says what kind of software it measured | 2026-12-12 | Accepted by [decision 0027](../decisions/0027-a-delivery-says-what-kind-of-software-it-measured.md) |
+| [0028](0028-flutter-is-a-framework-value.md) | Flutter is a framework value | 2026-12-19 | Accepted by [decision 0028](../decisions/0028-flutter-is-a-framework-value.md) |
