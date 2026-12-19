@@ -24,6 +24,12 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **The corpus sheet reads overview first, and says how sure each figure is** ([decision 0029](docs/decisions/0029-the-corpus-sheet-reads-overview-first-and-says-how-sure-each-figure-is.md)):
+  the new [corpus-sheet.md](docs/spec/corpus-sheet.md) states how the sheet reads the corpus. The sheet opens with one card per section;
+  every row of §3 to §5 carries a precision light in place of its count (a median of *n* codebases to within 28/√*n* CAI points, measured
+  by resampling real scores; a share to within its 95 % interval, two and two added); §3 and §4 are compact boards, §4 ending with the
+  codebases whose owner could not be placed; §5 By kind of software is added; Series and Elsewhere become §6 and §7. Each recorded corpus
+  reading gains a `kinds` object from then on. No score, rubric or package version moves.
 - **Flutter is a framework value** ([decision 0028](docs/decisions/0028-flutter-is-a-framework-value.md)): `flutter` joins the
   frameworks of [subject-tags.md](docs/spec/subject-tags.md) §3, the schema admits it and the survey page names it "Flutter". Package
   MINOR 1.5. No score moves, and every 1.4 package stays valid.
