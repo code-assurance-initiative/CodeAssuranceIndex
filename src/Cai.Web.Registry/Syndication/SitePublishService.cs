@@ -374,6 +374,11 @@ public sealed class SitePublishService(
         var scores = records.Select(r => r.Latest.Verdict.Cai).ToList();
         var reading = CorpusReading.From(records, takenAt);
 
+        // ★★ §5 IS KEPT WITH THE READING IT WAS TAKEN FROM (decision 0029). New keys in the row this sweep appends; a row already
+        //    recorded is never written to (RecordCorpusReading inserts or does nothing), so a reading taken before §5 existed simply
+        //    has no "kinds", which is the truth about it.
+        var kinds = CorpusKinds.From(records);
+
         store.RecordCorpusReading(new CorpusReadingRecord(
             takenAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
             records.Count,
@@ -386,6 +391,26 @@ public sealed class SitePublishService(
                 vulnAffected = reading.VulnAffected,
                 disclosureMeasured = reading.DisclosureMeasured,
                 disclosurePolicy = reading.DisclosurePolicy,
+                kinds = kinds.All is not { } all
+                    ? null
+                    : new
+                    {
+                        codebases = all.Codebases,
+                        median = all.Median,
+                        lowerQuartile = all.LowerQuartile,
+                        upperQuartile = all.UpperQuartile,
+                        bands = all.Bands,
+                        values = kinds.Values.Select(v => new
+                        {
+                            facet = v.Facet,
+                            value = v.Value,
+                            codebases = v.Codebases,
+                            median = v.Median,
+                            lowerQuartile = v.LowerQuartile,
+                            upperQuartile = v.UpperQuartile,
+                            bands = v.Bands,
+                        }),
+                    },
             })));
     }
 }

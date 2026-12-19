@@ -181,5 +181,31 @@
     "items",
     "kicker",
     "lede"
+  ],
+  "cai-overview": [
+    "brand",
+    "cards",
+    "legend",
+    "legend-heading",
+    "legend-note"
+  ],
+  "cai-cut-board": [
+    "board",
+    "brand",
+    "columns",
+    "kicker",
+    "lede",
+    "tip"
+  ],
+  "cai-kind-panels": [
+    "bands",
+    "brand",
+    "footnote",
+    "key",
+    "kicker",
+    "lede",
+    "panels",
+    "reference",
+    "tip"
   ]
 }

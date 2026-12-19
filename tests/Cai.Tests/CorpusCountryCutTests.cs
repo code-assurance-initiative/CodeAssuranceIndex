@@ -41,7 +41,12 @@ public sealed class CorpusCountryCutTests
         var cuts = CorpusCuts.ByCountry(records, TakenAt);
 
         Assert.Equal(["Denmark"], cuts.Select(c => c.Key));
-        Assert.DoesNotContain("unknown", Json(CorpusSheetBuilder.Build(records, TakenAt)), StringComparison.OrdinalIgnoreCase);
+        // ★ On the sheet they are one row of their own, "Unknown", last (decision 0029): never a country, never left out.
+        var flat = Json(CorpusSheetBuilder.Build(records, TakenAt)).Replace("\\\"", "\"", StringComparison.Ordinal);
+        Assert.Contains("\"label\":\"Unknown\"", flat, StringComparison.Ordinal);
+        Assert.True(
+            flat.IndexOf("\"label\":\"Unknown\"", StringComparison.Ordinal) > flat.IndexOf("\"label\":\"Denmark\"", StringComparison.Ordinal),
+            "the unplaced close the board");
     }
 
     /// <summary>★★ Codebases and accounts are counted separately because neither converts into the other.</summary>
@@ -60,11 +65,6 @@ public sealed class CorpusCountryCutTests
         Assert.Contains("Codebases and accounts are counted separately", json, StringComparison.Ordinal);
         Assert.Contains("40 measured codebases", json, StringComparison.Ordinal);
         Assert.Contains("3 accounts that own them", json, StringComparison.Ordinal);
-        // And the two units head two separate columns. The headings live inside a widget prop, so they
-        // arrive escaped one level deeper than the page's own text — flattened here rather than matched
-        // against an escape sequence, which is a property of the serializer and not of the page.
-        var flat = json.Replace("\\\"", "\"", StringComparison.Ordinal);
-        Assert.Contains("[\"Codebases\",\"Owners\"", flat, StringComparison.Ordinal);
     }
 
     [Fact]

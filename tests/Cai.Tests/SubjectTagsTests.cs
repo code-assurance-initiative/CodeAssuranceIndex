@@ -82,6 +82,28 @@ public sealed class SubjectTagsTests
         Assert.Equal(gated, SubjectTagWords.Names.Keys.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>★ The corpus sheet's facets hold the schema's values facet by facet, and every value has a label.</summary>
+    [Fact]
+    public void The_corpus_facets_hold_the_schemas_values_facet_by_facet()
+    {
+        using var schema = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "schemas", "cai-delivery-1.0.schema.json")));
+        var facets = schema.RootElement.GetProperty("$defs").GetProperty("payload").GetProperty("properties").GetProperty("subject")
+            .GetProperty("properties").GetProperty("tags").GetProperty("properties");
+
+        Assert.Equal(
+            facets.EnumerateObject().Select(f => f.Name).Order(StringComparer.Ordinal),
+            SubjectTagWords.Facets.Select(f => f.Key).Order(StringComparer.Ordinal));
+        foreach (var facet in SubjectTagWords.Facets)
+        {
+            var node = facets.GetProperty(facet.Key);
+            var item = node.TryGetProperty("items", out var items) ? items : node;
+            var gated = item.GetProperty("properties").GetProperty("value").GetProperty("enum").EnumerateArray().Select(v => v.GetString()!);
+            Assert.Equal(gated.Order(StringComparer.Ordinal), facet.Values.Order(StringComparer.Ordinal));
+        }
+
+        Assert.Equal(SubjectTagWords.Names.Keys.Order(StringComparer.Ordinal), SubjectTagWords.Labels.Keys.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void The_survey_page_shows_the_tags_and_who_stated_them()
     {
