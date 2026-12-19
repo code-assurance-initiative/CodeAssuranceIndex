@@ -194,7 +194,7 @@
               }
             },
             "tags": {
-              "description": "What kind of software the subject is, as the producer states it: docs/spec/subject-tags.md. ADDED AT MINOR 1.4. DESCRIPTIVE, never folded into the CAI. A value that is not listed says nothing: it does not say the subject lacks the property.",
+              "description": "What kind of software the subject is, as the producer states it: docs/spec/subject-tags.md. ADDED AT MINOR 1.4; the framework value flutter at MINOR 1.5. DESCRIPTIVE, never folded into the CAI. A value that is not listed says nothing: it does not say the subject lacks the property.",
               "type": [
                 "object",
                 "null"
@@ -254,6 +254,7 @@
                         "enum": [
                           "aspnetcore",
                           "fastapi",
+                          "flutter",
                           "react",
                           "spring-boot"
                         ]

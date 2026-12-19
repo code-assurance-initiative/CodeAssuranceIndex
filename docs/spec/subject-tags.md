@@ -57,7 +57,7 @@ A value names a property of the code, not how to find it. A new value is added h
 | `cqrs` | separates the models or handlers that change state from those that read it. |
 
 **Frameworks**: what the production code is built on, as its build files and code show. `aspnetcore` (ASP.NET Core), `fastapi` (FastAPI),
-`react` (React), `spring-boot` (Spring Boot).
+`flutter` (Flutter, MINOR 1.5, [decision 0028](../decisions/0028-flutter-is-a-framework-value.md)), `react` (React), `spring-boot` (Spring Boot).
 
 **Platforms**: where the application runs, when that is one vendor's platform. `android` (Android), `ios` (iOS).
 

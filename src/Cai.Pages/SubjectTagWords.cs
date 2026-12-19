@@ -16,6 +16,7 @@ public static class SubjectTagWords
         ["cqrs"] = "separate models for reading and changing state (CQRS)",
         ["aspnetcore"] = "ASP.NET Core",
         ["fastapi"] = "FastAPI",
+        ["flutter"] = "Flutter",
         ["react"] = "React",
         ["spring-boot"] = "Spring Boot",
         ["android"] = "Android",
