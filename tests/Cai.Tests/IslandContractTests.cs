@@ -35,8 +35,8 @@ public sealed class IslandContractTests
         Assert.Equal(23, pages.Count);
         Assert.Equal(
             [
-                "cai-band-scale", "cai-figure-band", "cai-language-board", "cai-lens-gauges",
-                "cai-link-cards", "cai-share-bars", "cai-survey-list", "cai-trend",
+                "cai-band-scale", "cai-cut-board", "cai-figure-band", "cai-kind-panels", "cai-language-board",
+                "cai-lens-gauges", "cai-link-cards", "cai-overview", "cai-share-bars", "cai-survey-list", "cai-trend",
             ],
             tags);
     }
@@ -201,6 +201,8 @@ public sealed class IslandContractTests
                 Commit = "3f9a1c2",
                 Languages = new SubjectLanguages { Primary = language, Secondary = ["typescript"] },
                 Origin = new SubjectOrigin { Country = "Denmark", Declared = true, ResolvedBy = "countryName" },
+                // ★ So §5 is composed, and its island checked like every other.
+                Tags = new SubjectTags { Industry = new SubjectTag { Value = "education", Precision = 0.9, Judged = 12 } },
             },
             Producer = new DeliveryProducer { Name = "watchdog.canine.dev", Scanner = "watchdog-surveyor" },
             Measurement = new DeliveryMeasurement { ScannedAt = scannedAt, ProductionLoc = 1500 },

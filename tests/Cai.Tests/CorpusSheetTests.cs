@@ -113,7 +113,7 @@ public sealed class CorpusSheetTests
     {
         var json = Json(CorpusSheetBuilder.Build(FullCorpus(), TakenAt));
 
-        Assert.DoesNotContain("§5 Series", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("§6 Series", json, StringComparison.Ordinal);
         Assert.DoesNotContain("cai-trend", json, StringComparison.Ordinal);
     }
 
@@ -136,7 +136,7 @@ public sealed class CorpusSheetTests
 
         var flat = json.Replace("\\\"", "\"", StringComparison.Ordinal);
 
-        Assert.Contains("§5 Series", flat, StringComparison.Ordinal);
+        Assert.Contains("§6 Series", flat, StringComparison.Ordinal);
         Assert.Contains("cai-trend", flat, StringComparison.Ordinal);
 
         // The line carries the medians, not the corpus size.

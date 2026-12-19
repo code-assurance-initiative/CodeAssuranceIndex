@@ -193,6 +193,34 @@ public sealed class SitePublishServiceTests : IDisposable
         Assert.Equal(72.4, reading.MedianCai);
     }
 
+    /// <summary>
+    /// ★★ THE KINDS ARE RECORDED WITH THE READING (decision 0029). §5 is a figure of one reading like every other, so what it was
+    /// taken from is kept in the row the sweep appends, beside the counts already kept there, and never written into a row already
+    /// recorded.
+    /// </summary>
+    [Fact]
+    public async Task The_recorded_reading_carries_the_kinds_of_software()
+    {
+        var store = Store();
+        Deliver(store, "org-acme", "acme/checkout-api", new SubjectTags
+        {
+            Industry = new SubjectTag { Value = "education", Precision = 0.9, Judged = 12 },
+        });
+        store.GrantPublication("org-acme", "acme/checkout-api", "2026-09-01T10:00:00Z");
+
+        await Sweep(store, new FakeSite([]));
+
+        using var json = JsonDocument.Parse(Assert.Single(store.ListCorpusReadings()).ReadingJson);
+        var kinds = json.RootElement.GetProperty("kinds");
+        Assert.Equal(1, kinds.GetProperty("codebases").GetInt32());
+        var education = Assert.Single(kinds.GetProperty("values").EnumerateArray());
+        Assert.Equal("industry", education.GetProperty("facet").GetString());
+        Assert.Equal("education", education.GetProperty("value").GetString());
+        Assert.Equal(1, education.GetProperty("codebases").GetInt32());
+        Assert.Equal(72.4, education.GetProperty("median").GetDouble());
+        Assert.Equal(1, education.GetProperty("bands").GetProperty("Strong").GetInt32());
+    }
+
     /// <summary>★ And a sweep that published nothing records nothing — a zero reading is a false point.</summary>
     [Fact]
     public async Task A_sweep_that_published_nothing_records_no_reading()
@@ -225,7 +253,7 @@ public sealed class SitePublishServiceTests : IDisposable
             store, site, new SiteSweepMemory(), new FrozenClock(Now), NullLogger<SitePublishService>.Instance)
             .SweepAsync(TestContext.Current.CancellationToken);
 
-    private static void Deliver(IRegistryStore store, string ownerOrgId, string repository)
+    private static void Deliver(IRegistryStore store, string ownerOrgId, string repository, SubjectTags? tags = null)
     {
         var payload = new DeliveryPayload
         {
@@ -238,6 +266,7 @@ public sealed class SitePublishServiceTests : IDisposable
                 Host = "github.com",
                 Commit = "3f9a1c2",
                 Languages = new SubjectLanguages { Primary = "csharp" },
+                Tags = tags,
             },
             Producer = new DeliveryProducer { Name = "watchdog.canine.dev", Scanner = "watchdog-surveyor" },
             Measurement = new DeliveryMeasurement { ScannedAt = "2026-08-30T09:00:00Z", ProductionLoc = 1500 },

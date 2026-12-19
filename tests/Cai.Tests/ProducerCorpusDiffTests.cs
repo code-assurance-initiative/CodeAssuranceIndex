@@ -32,16 +32,18 @@ public sealed class ProducerCorpusDiffTests
         Assert.Equal(ProducerPaths(), StandardPaths());
     }
 
+    /// <summary>
+    /// ★★ THE SHEET LEFT THE PRODUCER'S SHAPE BY DECISION 0029, and where it left it is pinned here rather than the old shape:
+    /// an overview first, no masthead, §3 and §4 as boards with a precision light per row, §5 by kind of software, §6 Series and
+    /// §7 Elsewhere. What the producer's golden still decides is the addresses, the title and the trend island's props.
+    /// </summary>
     [Fact]
-    public void The_sheet_has_the_same_sections_in_the_same_order()
+    public void The_sheet_has_the_sections_decision_0029_gives_it()
     {
-        Assert.Equal(PageShape.Sections(Producer("state-of-the-corpus")), PageShape.Sections(Standard(Sheet())));
-    }
-
-    [Fact]
-    public void The_sheet_carries_the_same_islands()
-    {
-        Assert.Equal(PageShape.Widgets(Producer("state-of-the-corpus")), PageShape.Widgets(Standard(Sheet())));
+        Assert.NotEqual(PageShape.Widgets(Producer("state-of-the-corpus")), PageShape.Widgets(Standard(Sheet())));
+        Assert.Equal(
+            ["cai-overview", "cai-share-bars", "cai-figure-band", "cai-cut-board", "cai-cut-board", "cai-trend", "cai-link-cards"],
+            PageShape.Widgets(Standard(Sheet())));
     }
 
     [Fact]

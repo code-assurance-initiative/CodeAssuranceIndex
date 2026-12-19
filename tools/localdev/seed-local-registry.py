@@ -262,7 +262,34 @@ def payload(ordinal, at, rng):
             "system": "watchdog",
         }]
 
+    # ★ SUBJECT TAGS (decision 0027, MINOR 1.4) on three subjects in four, so §5 of the sheet renders
+    #   with panels that have rows, rows too few to read, values nobody carries, and a population that
+    #   is smaller than the corpus — the four states decision 0029 asks it to show.
+    #   Every invented subject is a 1.5 package from here, tagged or not: a producer at 1.5 that states no
+    #   tag for a codebase is the "not classified" the overview's share is taken against.
+    body["schemaVersion"] = "1.5"
+    if tags := tags_of(ordinal, language):
+        subject["tags"] = tags
+
     return body
+
+
+INDUSTRIES = ["developer-tools-infrastructure"] * 6 + ["learning-and-examples"] * 4 + \
+    ["media-entertainment-games"] * 3 + ["finance-banking", "healthcare-life-sciences", "public-sector"]
+FRAMEWORKS = {"csharp": "aspnetcore", "python": "fastapi", "java": "spring-boot", "typescript": "react"}
+
+
+def tags_of(ordinal, language):
+    if ordinal % 4 == 3:
+        return None
+    def tag(value):
+        return {"value": value, "precision": 0.92, "judged": 12}
+    tags = {"industry": tag(INDUSTRIES[ordinal % len(INDUSTRIES)])}
+    if language in FRAMEWORKS and ordinal % 3 != 0:
+        tags["frameworks"] = [tag(FRAMEWORKS[language])]
+    if language == "java" and ordinal % 2 == 0:
+        tags["platforms"] = [tag("android")]
+    return tags
 
 
 def import_deliveries(connection, path, now):

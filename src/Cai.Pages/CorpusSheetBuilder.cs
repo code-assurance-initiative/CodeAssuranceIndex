@@ -60,20 +60,26 @@ public static class CorpusSheetBuilder
         var reading = CorpusReading.From(records, takenAt);
         var languages = CorpusCuts.ByLanguage(records, takenAt);
         var countries = CorpusCuts.ByCountry(records, takenAt);
+        var kinds = CorpusKinds.From(records);
+        var corpusMedian = records.Count == 0 ? (double?)null : SurveyCorpus.Median(SurveyCorpus.Scores(records));
 
         var children = new List<object?>
         {
             PageNodes.Section(
+                // ★ THE READING'S DAY, AND ONLY THAT, above the title (owner, 19 December 2026). The counts the old masthead
+                //   stated are each in the section they belong to; the exact instant is in the note at the foot.
+                PageNodes.Eyebrow($"Updated {PageProse.Day(reading.TakenAt)}"),
                 PageNodes.Heading(1, "The state of the corpus"),
                 PageNodes.RichText(PageProse.Paragraph(
                     $"Every codebase measured against the Code Assurance Index, read together on "
                     + $"{PageProse.Day(reading.TakenAt)}. Each figure below carries the population it "
                     + "was taken over, because the populations are not the same."))),
-            Masthead(reading),
+            Overview(reading, languages, countries, kinds, records, history ?? []),
             Population(reading),
             Findings(reading),
-            Languages(reading, languages),
-            Countries(reading, countries),
+            Languages(reading, languages, corpusMedian),
+            Countries(reading, countries, records, corpusMedian),
+            Kinds(reading, kinds),
             Series(history ?? []),
             Elsewhere(records, takenAt),
             About(reading),
@@ -229,178 +235,473 @@ public static class CorpusSheetBuilder
                     + Beside(reading.NoneOfFourShare, "do none of the four supply-chain controls")));
     }
 
-    // ── §3, every language the reading can speak for ─────────────────────────────────────────────────────────
+    // ── the overview, one card per section ───────────────────────────────────────────────────────────────────
 
-    /// <summary>The language cut as a bar per row, or nothing at all when no language clears the gate.</summary>
+    /// <summary>
+    /// One card per section that this reading publishes, its headline figure on it and nothing else, linking down to it; then the key
+    /// to the precision lights every section below uses.
+    /// </summary>
     /// <remarks>
-    /// <para>★★ A LANGUAGE WITH NOTHING RESOLVABLE DRAWS NO BAR AND SAYS SO. A row at zero reads as "none
-    /// affected" — exactly the substitution §1 exists to prevent, one table further in.
-    /// <see cref="PageNodes.BarRow"/> refuses a row that has neither a reading nor a sentence saying why
-    /// there is none, so the alternative cannot be written.</para>
-    ///
-    /// <para>★★ AFFECTED IS TAKEN OVER MEASURABLE, NEVER OVER SURVEYS. A language that resolves few of its
-    /// dependencies draws a shorter bar because less was looked at, not because less is there — which is why
-    /// the measurable count sits in a column of its own, beside the bar rather than behind it.</para>
-    ///
-    /// <para>★★ AND THE MEDIAN COLUMN IS NOT INKED WITH A BAND, WHICH IS A DELIBERATE DIFFERENCE FROM THE
-    /// PRODUCER'S VERSION OF THIS TABLE. A band word is read off a rubric's cutlines, and the codebases in
-    /// one of these rows were scored under many different rubric versions whose cutlines a later one may
-    /// have moved. Banding their MEDIAN would publish a word no single rubric backs — and
-    /// <c>Cai.Scoring.Bands</c> deliberately offers no way to band a bare number for exactly that reason.
-    /// The cell states the median and the population it was taken over, which is checkable.</para>
+    /// <para>★★ A CARD IS OFFERED ONLY FOR A SECTION THE SHEET BELOW HOLDS, for the reason §7's cards are: a card that links to a
+    /// section that was not composed is a jump to nothing. Each card is gated on the same reading as its section.</para>
+    /// <para>★ THE CARD IS THE HEADLINE AND NOTHING MORE (owner, 19 December 2026). The counts each figure was taken from are one line
+    /// further down, in the section the card links to.</para>
     /// </remarks>
-    private static Dictionary<string, object?>? Languages(CorpusReading reading, IReadOnlyList<CorpusSlice> cuts)
+    private static Dictionary<string, object?>? Overview(
+        CorpusReading reading,
+        IReadOnlyList<CorpusSlice> languages,
+        IReadOnlyList<CorpusSlice> countries,
+        CorpusKinds kinds,
+        IReadOnlyList<SurveyRecord> records,
+        IReadOnlyList<DatedReading> history)
     {
-        if (cuts.Count == 0)
+        var cards = new List<object>();
+
+        if (reading.ResolvedShare is not null)
+        {
+            var unresolved = Figure.Ratio(
+                reading.SecurityReadings - reading.VulnMeasurable, reading.SecurityReadings, CorpusReading.SurveyedBasis, reading.TakenAt);
+            cards.Add(Card("§1 Population", "population", (unresolved.Split().Lead, "had no readable dependency graph")));
+        }
+
+        var findings = new List<(string, string)>();
+        if (reading.VulnAffectedShare is { } affected)
+        {
+            findings.Add((affected.Split().Lead, "have known-vulnerable dependencies"));
+        }
+
+        if (reading.DisclosureWithoutPolicyShare is { } noPolicy)
+        {
+            findings.Add((noPolicy.Split().Lead, "have no disclosure policy"));
+        }
+
+        if (findings.Count > 0)
+        {
+            cards.Add(Card("§2 Findings", "findings", [.. findings]));
+        }
+
+        var read = Readable(languages).ToList();
+        if (read.Count > 0)
+        {
+            cards.Add(Card("§3 By language", LanguagesAnchor, (
+                read.Count == 1
+                    ? Score(read[0].MedianHeadline)
+                    : $"{Score(read[0].MedianHeadline)} – {Score(read[^1].MedianHeadline)}",
+                "median CAI")));
+        }
+
+        var published = countries.Count(c => c.Path is not null);
+        if (published > 0)
+        {
+            cards.Add(Card("§4 By country", CountriesAnchor, (PageProse.Count(published), "countries")));
+        }
+
+        // ★ CLASSIFIED IS TAKEN OVER THE CODEBASES THAT COULD HAVE BEEN: those whose newest delivery is a package of MINOR 1.4 or
+        //   later, the first that can carry tags. A codebase last measured before tags existed is not unclassified, it was never asked.
+        var askable = records.Count(r => CanCarryTags(r.Latest.SchemaVersion));
+        if (kinds.All is { } all && askable > 0 && all.Codebases <= askable)
+        {
+            cards.Add(Card("§5 By kind of software", KindsAnchor, (
+                Figure.Ratio(all.Codebases, askable, CodebasesBasis, reading.TakenAt).Split().Lead, "classified")));
+        }
+
+        if (CorpusSeries.Medians(history) is { } medians)
+        {
+            var weekly = medians.Weekly();
+            cards.Add(Card("§6 Series", "trend", ($"{Score(weekly.First.Value)} → {Score(weekly.Last.Value)}", "median CAI")));
+        }
+
+        return cards.Count == 0
+            ? null
+            : PageNodes.Section(
+                null,
+                "overview",
+                PageNodes.Widget(
+                    "cai-overview",
+                    ("cards", JsonSerializer.Serialize(cards, IslandJson)),
+                    ("legend-heading", "How sure each figure is:"),
+                    ("legend", JsonSerializer.Serialize(Legend, IslandJson)),
+                    ("legend-note", "Hover a light for its counts.")));
+
+        static object Card(string label, string anchor, params (string Value, string Text)[] figures) => new
+        {
+            label,
+            href = $"#{anchor}",
+            figures = figures.Select(f => new { value = f.Value, text = f.Text }).ToList(),
+        };
+    }
+
+    /// <summary>Whether a package of this <c>MAJOR.MINOR</c> can carry subject tags: 1.4 or later (decision 0027).</summary>
+    internal static bool CanCarryTags(string? schemaVersion)
+    {
+        var parts = (schemaVersion ?? string.Empty).Split('.');
+        return parts.Length >= 2
+            && int.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var major)
+            && int.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var minor)
+            && (major > 1 || (major == 1 && minor >= 4));
+    }
+
+    // ── §3 and §4, each a compact board ──────────────────────────────────────────────────────────────────────
+
+    /// <summary>The anchor of §3.</summary>
+    private const string LanguagesAnchor = "by-language";
+
+    /// <summary>The anchor of §4.</summary>
+    private const string CountriesAnchor = "by-country";
+
+    /// <summary>The anchor of §5.</summary>
+    private const string KindsAnchor = "by-kind-of-software";
+
+    /// <summary>The row of §4 for the codebases whose owner could not be placed in a country.</summary>
+    internal const string UnknownCountry = "Unknown";
+
+    /// <summary>
+    /// §3: every language with a page of its own, as a compact board — per row a precision light, the median against the median of
+    /// the whole corpus, and the share of measurable codebases carrying a known-vulnerable component.
+    /// </summary>
+    /// <remarks>
+    /// <para>★★ A LIGHT IN PLACE OF THE COUNT, AND THE COUNT ONE HOVER AWAY. The rows used to state how many codebases each was taken
+    /// over; the light states what that number means for the figures beside it (decision 0029), and its tip states the counts and the
+    /// interval each one gives, so every share can still be checked against the counts it came from. Each row's own page holds the
+    /// full figures.</para>
+    /// <para>★ THE MEDIAN IS NOT INKED WITH A BAND: these codebases were scored under many rubric versions and no single one backs a
+    /// band word for their median. The dot is placed against the median of the whole corpus.</para>
+    /// <para>★ A LANGUAGE UNDER THE PAGE GATE IS NO ROW, exactly as before: below <see cref="CorpusCuts.MinimumLanguageSurveys"/> it has
+    /// no page for the row to open.</para>
+    /// </remarks>
+    private static Dictionary<string, object?>? Languages(
+        CorpusReading reading, IReadOnlyList<CorpusSlice> languages, double? corpusMedian)
+    {
+        var rows = Ranked(languages.Where(c => c.Path is not null)).ToList();
+        if (rows.Count == 0 || corpusMedian is not { } reference)
         {
             return null;
         }
 
-        var here = Basis.Of(
-            "survey here whose dependencies a scanner could resolve",
-            "surveys here whose dependencies a scanner could resolve");
-        var written = Basis.Of(
-            "survey written mainly in this language",
-            "surveys written mainly in this language");
-
-        var rows = new List<object?>();
-        foreach (var cut in cuts)
-        {
-            rows.Add(PageNodes.BarRow(
-                cut.Name,
-                cut.Href,
-                null,
-                cut.Reading.VulnAffectedShare is { } affected
-                    ? Figure.Ratio(cut.Reading.VulnAffected, cut.Reading.VulnMeasurable, here, reading.TakenAt)
-                    : null,
-                "affected",
-                "not affected",
-                "nothing a scanner could resolve",
-                PageNodes.Column(Figure.Count(cut.Codebases, written, reading.TakenAt)),
-                PageNodes.Column(
-                    cut.Codebases == 0
-                        ? null
-                        : Figure.Score(cut.MedianHeadline, cut.Codebases, written, reading.TakenAt)),
-                PageNodes.Column(Figure.Count(cut.Reading.VulnMeasurable, here, reading.TakenAt)),
-                PageNodes.Column(Figure.Count(
-                    cut.Reading.DisclosureMeasured - cut.Reading.DisclosurePolicy,
-                    CorpusReading.DisclosureAskedBasis,
-                    reading.TakenAt))));
-        }
-
         var coverage = CorpusCuts.Coverage(
-            cuts, reading.Codebases, Basis.Of("survey in this reading", "surveys in this reading"), reading.TakenAt);
+            languages, reading.Codebases, Basis.Of("survey in this reading", "surveys in this reading"), reading.TakenAt);
 
-        return PageNodes.ShareBars(
-            "languages",
-            "table",
+        return Board(
             "§3 By language",
-            // ★ Impersonal standards prose. A first person on the standard's own domain would claim the
-            //   standard did the indexing; the limit belongs to whichever implementation produced the reading.
-            "A language is read off the code, so nothing here rests on anybody declaring anything."
-            + "\n\n**Affected is taken over Measurable, never over Surveys.** A language that resolves few of "
-            + "its dependencies shows a shorter bar. Less was looked at, which is not the same as less being "
-            + "there."
-            // ★ ... and the sentence about what was left out is only written when something was. See
-            //   Figure.Remainder: at full coverage "The rest" named nobody.
+            LanguagesAnchor,
+            LightTip
+            + "\n\nA language is read off the code, so nothing here rests on anybody declaring anything."
             + (coverage is null
                 ? string.Empty
                 : "\n\n" + coverage.Headline() + " could be placed in a language at all."
                     + (coverage.Remainder is > 0
-                        ? " The rest carry no primary language this reading could read, which is a limit of "
-                            + "the indexing behind this reading and never a fact about the codebases themselves."
+                        ? " The rest carry no primary language this reading could read, which is a limit of the indexing behind "
+                          + "this reading and never a fact about the codebases themselves."
                         : string.Empty)),
-            null,
-            null,
+            "Per language: where its median CAI lies against the whole corpus (dashed line), and the share of measurable codebases "
+            + "with a known-vulnerable dependency.",
+            2,
             "Language",
-            "Affected of measurable",
-            ["Surveys", "Median", "Measurable", "No policy"],
-            rows);
+            reading,
+            reference,
+            [.. rows.Select(c => Row(reading, c.Name, c.Href, c.Reading, c.MedianHeadline))]);
     }
 
-    // ── §4, every country the reading can speak for ──────────────────────────────────────────────────────────
-
-    /// <summary>The two units a country is counted in — codebases, and the accounts that hold them.</summary>
-    private static readonly Basis CountryCodebases = Basis.Of(
-        "codebase whose owner declared this country",
-        "codebases whose owner declared this country");
-
-    /// <summary>The other unit, kept apart from the first.</summary>
-    private static readonly Basis CountryOwners = Basis.Of(
-        "owner who declared this country",
-        "owners who declared this country");
-
-    /// <summary>The denominator every bar in §4 is drawn over — the same one §3's bars are drawn over.</summary>
-    private static readonly Basis CountryResolvable = Basis.Of(
-        "survey here whose dependencies a scanner could resolve",
-        "surveys here whose dependencies a scanner could resolve");
-
-    /// <summary>The country cut as a bar per row, or nothing at all when no country clears the gate.</summary>
+    /// <summary>
+    /// §4: every country with a page of its own, ranked by light and then by median as §3 is; and last, the codebases whose owner
+    /// could not be placed, as one row of their own.
+    /// </summary>
     /// <remarks>
-    /// <para>★★ THE SAME ISLAND AND THE SAME LAYOUT AS §3, WHICH IS THE POINT RATHER THAN A CONVENIENCE. Two
-    /// cuts of one corpus drawn differently read as two different kinds of claim, and a reader who has learnt
-    /// how to read the language table should not have to learn a second grammar one section down.</para>
-    ///
-    /// <para>★★ AND THE CAVEAT IS NOT OPTIONAL HERE, WHICH IS THE ONE WAY §4 IS NOT §3. A language is read
-    /// off the code by the pass that measured everything else: nobody declares it and no account can decline
-    /// to. A country is a claim an account writes about ITSELF in a free-text profile line, it places an
-    /// OWNER rather than a project or a legal entity, and most owners cannot be placed at all. A table of
-    /// countries with no caveat beside it is read as a map of open source, which is a claim this reading
-    /// cannot make and has never made.</para>
-    ///
-    /// <para>★ A COUNTRY UNDER THE GATE IS NOT A ROW, AND THE NUMBER OF THEM IS STATED. Dropping them
-    /// silently would publish a table that says these are the countries in the corpus; the count of what was
-    /// held back is what stops it saying that.</para>
+    /// <para>★★ THE UNKNOWN ROW IS THE REST OF THE CORPUS, read like any row. A country table without it reads as a map of the corpus;
+    /// with it, a reader sees how much of the corpus no country speaks for. It is folded here from the same records, so it needs no
+    /// fact the reading does not hold.</para>
+    /// <para>★ THE CAVEAT IS KEPT, behind the section's (i): a country is what an account writes about itself, it places an owner and
+    /// never a project, and most owners cannot be placed at all.</para>
+    /// <para>★ A COUNTRY UNDER THE GATE IS NO ROW, and its codebases are in neither a country nor Unknown: their owner was placed, in a
+    /// country too small to read.</para>
     /// </remarks>
-    private static Dictionary<string, object?>? Countries(CorpusReading reading, IReadOnlyList<CorpusSlice> cuts)
+    private static Dictionary<string, object?>? Countries(
+        CorpusReading reading,
+        IReadOnlyList<CorpusSlice> countries,
+        IReadOnlyList<SurveyRecord> records,
+        double? corpusMedian)
     {
-        var published = cuts.Where(c => c.Path is not null).ToList();
-        if (published.Count == 0)
+        var published = Ranked(countries.Where(c => c.Path is not null)).ToList();
+        if (published.Count == 0 || corpusMedian is not { } reference)
         {
             return null;
         }
 
-        var rows = new List<object?>();
-        foreach (var cut in published)
+        var rows = published.Select(c => Row(reading, c.Name, c.Href, c.Reading, c.MedianHeadline)).ToList();
+        var unplaced = records.Where(r => r.Latest.Subject.Origin?.Country is not { Length: > 0 }).ToList();
+        if (unplaced.Count > 0)
         {
-            rows.Add(PageNodes.BarRow(
-                cut.Name,
-                cut.Href,
+            rows.Add(Row(
+                reading,
+                UnknownCountry,
                 null,
-                cut.Reading.VulnAffectedShare is not null
-                    ? Figure.Ratio(
-                        cut.Reading.VulnAffected, cut.Reading.VulnMeasurable, CountryResolvable, reading.TakenAt)
-                    : null,
-                "affected",
-                "not affected",
-                "nothing a scanner could resolve",
-                PageNodes.Column(Figure.Count(cut.Codebases, CountryCodebases, reading.TakenAt)),
-                PageNodes.Column(Figure.Count(cut.Reading.Origins.OwnersConsidered, CountryOwners, reading.TakenAt)),
-                // ★ NO BAND INK ON THE MEDIAN, for the same reason as §3: a band word is read off a rubric's
-                //   cutlines, and these codebases were scored under many rubric versions.
-                PageNodes.Column(
-                    cut.Codebases == 0
-                        ? null
-                        : Figure.Score(cut.MedianHeadline, cut.Codebases, CountryCodebases, reading.TakenAt)),
-                PageNodes.Column(Figure.Count(cut.Reading.VulnMeasurable, CountryResolvable, reading.TakenAt)),
-                PageNodes.Column(Figure.Count(
-                    cut.Reading.DisclosureMeasured - cut.Reading.DisclosurePolicy,
-                    CorpusReading.DisclosureAskedBasis,
-                    reading.TakenAt))));
+                CorpusReading.From(unplaced, reading.TakenAt),
+                SurveyCorpus.Median(SurveyCorpus.Scores(unplaced)),
+                unplaced: true));
         }
 
-        return PageNodes.ShareBars(
-            "countries",
-            "table",
+        return Board(
             "§4 By country",
-            Census(reading, cuts, published.Count),
-            null,
-            null,
+            CountriesAnchor,
+            LightTip + "\n\n" + Census(reading, countries, published.Count)
+            + $"\n\n**Unknown** is the {PageProse.Count(unplaced.Count)} codebases whose owner could not be placed in a country.",
+            "The same, per country the owners say they are in.",
+            // ★ Two columns, as §3: three left each row too narrow to read (owner, 19 December 2026).
+            2,
             "Country",
-            "Affected of measurable",
-            ["Codebases", "Owners", "Median", "Measurable", "No policy"],
+            reading,
+            reference,
             rows);
     }
+
+    /// <summary>
+    /// The rows of a board in the order a reader can trust them: every sure row first, then the indicative ones, then those too few to
+    /// read, each group by median, highest first (owner, 19 December 2026).
+    /// </summary>
+    /// <remarks>★ A median known to ±6 points ranked above one known to ±0.5 would be a ranking by noise; the light orders first.</remarks>
+    private static IEnumerable<CorpusSlice> Ranked(IEnumerable<CorpusSlice> cuts) =>
+        cuts.OrderBy(c => RowLight(c.Reading).Level)
+            .ThenByDescending(c => c.MedianHeadline)
+            .ThenBy(c => c.Key, StringComparer.Ordinal);
+
+    /// <summary>A row's light: its median over its codebases and, when it has one, its share over its measurable ones.</summary>
+    private static Light RowLight(CorpusReading cut) =>
+        cut.VulnMeasurable > 0
+            ? PrecisionLight.Of(cut.Codebases, cut.VulnAffected, cut.VulnMeasurable)
+            : PrecisionLight.Of(cut.Codebases);
+
+    /// <summary>One board island: the rail, a lede, and the rows in <paramref name="columns"/> columns.</summary>
+    private static Dictionary<string, object?> Board(
+        string kicker,
+        string anchor,
+        string tip,
+        string lede,
+        int columns,
+        string labelHeading,
+        CorpusReading reading,
+        double reference,
+        IReadOnlyList<object> rows)
+    {
+        return PageNodes.Section(
+            null,
+            anchor,
+            PageNodes.Widget(
+                "cai-cut-board",
+                ("kicker", kicker),
+                ("tip", tip),
+                ("lede", lede),
+                ("columns", columns.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("board", JsonSerializer.Serialize(
+                    new
+                    {
+                        labelHeading,
+                        medianHeading = "Median CAI",
+                        shareHeading = "Vulnerable",
+                        axis = new
+                        {
+                            lo = CutAxisLo,
+                            hi = CutAxisHi,
+                            reference = Math.Round(reference, 1),
+                            referenceText = $"{Score(reference)}, the median of all {PageProse.Count(reading.Codebases)} "
+                                + "published measured codebases",
+                        },
+                        rows,
+                    },
+                    IslandJson))));
+    }
+
+    /// <summary>The ends of the median axis on §3 and §4: one axis for both, so a dot in one can be held against a dot in the other.</summary>
+    /// <remarks>★ Fixed rather than fitted to the rows, so the axis does not move from one reading to the next under the same dots.</remarks>
+    private const double CutAxisLo = 30;
+
+    private const double CutAxisHi = 70;
+
+    /// <summary>One row of a board: its light, its median and its share, each with the counts behind it.</summary>
+    private static object Row(
+        CorpusReading reading, string name, string? href, CorpusReading cut, double median, bool unplaced = false)
+    {
+        var measured = cut.VulnMeasurable > 0;
+        var share = measured ? Figure.Ratio(cut.VulnAffected, cut.VulnMeasurable, Resolvable, reading.TakenAt) : null;
+        var light = RowLight(cut);
+
+        return new
+        {
+            label = name,
+            href,
+            unplaced = unplaced ? true : (bool?)null,
+            light = LightJson(light),
+            median = cut.Codebases == 0 ? (double?)null : Math.Round(median, 1),
+            medianText = cut.Codebases == 0
+                ? null
+                : $"{name}: median CAI {Score(median)} across {PageProse.Count(cut.Codebases)} codebases",
+            share = share?.Value,
+            shareText = share?.Split().Lead,
+            shareTip = share?.Headline(),
+            unmeasured = measured ? null : "nothing a scanner could resolve",
+        };
+    }
+
+    /// <summary>The cuts whose median can be read: not red on their own population. Highest median first.</summary>
+    private static IEnumerable<CorpusSlice> Readable(IReadOnlyList<CorpusSlice> cuts) =>
+        cuts.Where(c => c.Codebases > 0 && PrecisionLight.OfMedian(c.Codebases) is not PrecisionLevel.Red)
+            .OrderByDescending(c => c.MedianHeadline)
+            .ThenBy(c => c.Key, StringComparer.Ordinal);
+
+    /// <summary>The denominator every share on the boards is drawn over.</summary>
+    private static readonly Basis Resolvable = Basis.Of(
+        "survey here whose dependencies a scanner could resolve",
+        "surveys here whose dependencies a scanner could resolve");
+
+    /// <summary>What the light means, stated once for the boards and the panels: the rule of decision 0029 and its derivation.</summary>
+    private const string LightTip =
+        "**How precise a row is**, read off its own counts. A median of n codebases is known to within about ±28/√n CAI points, "
+        + "measured by resampling real scores; a share to within the 95 % interval of a proportion."
+        + "\n\nFilled: a median within ±2 points and a share within ±5. Half: within ±5 and ±10. Ring: wider than that, too few to "
+        + "read. A row is as precise as its least precise figure; hover a light for its counts.";
+
+    /// <summary>The key to the three lights, in the order a reader meets them.</summary>
+    private static readonly object[] Legend =
+    [
+        new { key = "green", text = "Sure: median within ±2 points, a share within ±5" },
+        new { key = "yellow", text = "Indicative: within ±5 and ±10" },
+        new { key = "red", text = "Too few to read: wider than that" },
+    ];
+
+    private static object LightJson(Light light) => new { key = light.Key, label = light.Label, tip = light.Tip };
+
+    // ── §5, by kind of software ──────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// What the codebases of each kind score, against every codebase in the same reading that says what kind it is: four panels, one
+    /// per facet of subject-tags.md §3, and every industry by band.
+    /// </summary>
+    /// <remarks>
+    /// <para>★★ THE ROWS ARE THE DATA'S, so a panel grows by itself as more codebases carry tags, and a value nobody carries is named
+    /// under its panel rather than drawn as an empty row.</para>
+    /// <para>★★ THE POPULATION IS SMALLER THAN §1 TO §4'S AND SAYS SO: the codebases whose newest delivery carries a tag. A value that
+    /// is not listed says nothing (subject-tags.md §1), so nothing here is a share of the corpus.</para>
+    /// <para>★ A ROW TOO FEW TO READ IS DRAWN FADED and is never in the band chart, which lists it by name instead.</para>
+    /// <para>★ THE DOT IS NOT INKED WITH A BAND: above or below the median of all in this reading is said by its place against the
+    /// dashed line and by its fill. Only the band chart uses the band colours, on the bands themselves, which is where they are
+    /// defined.</para>
+    /// </remarks>
+    private static Dictionary<string, object?>? Kinds(CorpusReading reading, CorpusKinds kinds)
+    {
+        if (kinds.All is not { } all)
+        {
+            return null;
+        }
+
+        var shown = kinds.Values.SelectMany(v => new[] { v.LowerQuartile, v.UpperQuartile })
+            .Append(all.LowerQuartile).Append(all.UpperQuartile).ToList();
+        var reference = new
+        {
+            median = Math.Round(all.Median, 1),
+            q1 = Math.Round(all.LowerQuartile, 1),
+            q3 = Math.Round(all.UpperQuartile, 1),
+            lo = Math.Max(0, Math.Floor(shown.Min() / 10) * 10),
+            hi = Math.Min(100, Math.Ceiling(shown.Max() / 10) * 10),
+            text = $"All {PageProse.Count(all.Codebases)} in this reading: median {Score(all.Median)}, middle half "
+                + $"{Score(all.LowerQuartile)} to {Score(all.UpperQuartile)}",
+        };
+
+        var panels = SubjectTagWords.Facets.Select(facet =>
+        {
+            var rows = kinds.Values.Where(v => v.Facet == facet.Key)
+                .OrderByDescending(v => v.Median)
+                .ThenBy(v => v.Value, StringComparer.Ordinal)
+                .Select(v =>
+                {
+                    var light = PrecisionLight.Of(v.Codebases);
+                    var difference = v.Median - all.Median;
+                    return new
+                    {
+                        label = SubjectTagWords.Labels[v.Value],
+                        light = LightJson(light),
+                        median = Math.Round(v.Median, 1),
+                        q1 = Math.Round(v.LowerQuartile, 1),
+                        q3 = Math.Round(v.UpperQuartile, 1),
+                        above = v.Median >= all.Median,
+                        faded = light.Level is PrecisionLevel.Red,
+                        tip = $"{SubjectTagWords.Labels[v.Value]}: median {Score(v.Median)} across {PageProse.Count(v.Codebases)} "
+                            + $"{(v.Codebases == 1 ? "codebase" : "codebases")}, middle half {Score(v.LowerQuartile)} to "
+                            + $"{Score(v.UpperQuartile)}; {Score(Math.Abs(difference))} points {(difference >= 0 ? "above" : "below")} "
+                            + "the median of all in this reading.",
+                    };
+                })
+                .ToList();
+            var uncarried = kinds.Uncarried(facet.Key);
+
+            return new
+            {
+                heading = facet.Heading,
+                rows,
+                none = uncarried.Count == 0
+                    ? null
+                    : "Defined by the standard, none in this reading yet: "
+                      + string.Join(", ", uncarried.Select(v => SubjectTagWords.Labels[v])) + ".",
+            };
+        }).ToList();
+
+        var industries = kinds.Values.Where(v => v.Facet == "industry").ToList();
+        var readable = industries.Where(v => PrecisionLight.OfMedian(v.Codebases) is not PrecisionLevel.Red)
+            .OrderByDescending(v => v.Codebases).ThenBy(v => v.Value, StringComparer.Ordinal).ToList();
+        var few = industries.Except(readable).OrderByDescending(v => v.Codebases).ThenBy(v => v.Value, StringComparer.Ordinal).ToList();
+        var bands = new
+        {
+            heading = "Each industry, by band",
+            lede = "How the codebases of each industry fall into the bands, each by the band its own newest delivery states, against "
+                + "all in this reading. An industry joins the chart once it is no longer too few to read.",
+            rows = new[] { BandRow("All in this reading", all, true) }
+                .Concat(readable.Select(v => BandRow(SubjectTagWords.Labels[v.Value], v, false)))
+                .ToList(),
+            after = few.Count == 0
+                ? null
+                : "Too few to read yet: " + string.Join(", ", few.Select(v => SubjectTagWords.Labels[v.Value])) + ".",
+        };
+
+        return PageNodes.Section(
+            null,
+            KindsAnchor,
+            PageNodes.Widget(
+                "cai-kind-panels",
+                ("kicker", "§5 By kind of software"),
+                ("tip", LightTip),
+                ("lede", $"What the codebases of one kind score, against all {PageProse.Count(all.Codebases)} in this reading that "
+                    + "say what kind of software they are (dashed line: their median; shaded: their middle half). A kind is stated by "
+                    + "the producer that measured the codebase, and only for a value it has checked on a random draw of its own "
+                    + "carriers. A tag describes the code and never moves its score."),
+                ("key", JsonSerializer.Serialize(
+                    new { above = "Median above all in this reading", below = "Below", half = "Bar: the middle half", faded = "Faded: too few to read" },
+                    IslandJson)),
+                ("reference", JsonSerializer.Serialize(reference, IslandJson)),
+                ("panels", JsonSerializer.Serialize(panels, IslandJson)),
+                ("bands", JsonSerializer.Serialize(bands, IslandJson)),
+                ("footnote", $"§5 is taken over a smaller population than §1 to §4: the {PageProse.Count(all.Codebases)} codebases "
+                    + "whose newest delivery says what kind of software it is. It grows as codebases are measured again, and every "
+                    + "panel and row grows with it.")));
+
+        object BandRow(string label, KindStat stat, bool isReference) => new
+        {
+            label,
+            reference = isReference,
+            light = LightJson(PrecisionLight.Of(stat.Codebases)),
+            parts = CorpusKinds.BandOrder.Where(b => stat.Bands[b] > 0).Select(b => new
+            {
+                band = b,
+                count = stat.Bands[b],
+                text = Figure.Ratio(stat.Bands[b], stat.Codebases, CodebasesBasis, reading.TakenAt).Split().Lead,
+                tip = $"{label}: {b}, {PageProse.Count(stat.Bands[b])} of {PageProse.Count(stat.Codebases)}",
+            }).ToList(),
+        };
+    }
+
+    /// <summary>A median as the sheet writes one: one decimal.</summary>
+    private static string Score(double value) => value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The islands' JSON: absent, never null.</summary>
+    private static readonly JsonSerializerOptions IslandJson =
+        new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
     /// <summary>
     /// What a country table is a table OF — stated where a reader meets the rows.
@@ -471,7 +772,7 @@ public static class CorpusSheetBuilder
     private static Figure? Share(int numerator, int denominator, Basis basis, DateTimeOffset takenAt) =>
         denominator == 0 || numerator == 0 ? null : Figure.Ratio(numerator, denominator, basis, takenAt);
 
-    // ── §5, the one quantity this axis is defined over ───────────────────────────────────────────────────────
+    // ── §6, the one quantity this axis is defined over ───────────────────────────────────────────────────────
 
     /// <summary>
     /// The median drawn, and both of its ends stated beneath it — or nothing at all when too few dated
@@ -489,7 +790,10 @@ public static class CorpusSheetBuilder
     /// recomputed from today's corpus — which the standard COULD do, and which would draw a line that never
     /// happened the first time a publication was withdrawn.</para>
     ///
-    /// <para>★★ AND WHEN IT IS ABSENT, §6 KEEPS ITS NUMBER — the sheet reads §1, §2, §3, §4, §6. That gap
+    /// <para>★ §6 SINCE DECISION 0029, which put §5 By kind of software before it and stated the renumbering once, in the decision,
+    /// rather than letting it happen by the store's contents. What follows is the rule it renumbered under.</para>
+    ///
+    /// <para>★★ AND WHEN IT IS ABSENT, §7 KEEPS ITS NUMBER — the sheet reads §1 … §5, §7. That gap
     /// is deliberate and must not be closed by renumbering: this page is "a citable observation of a single
     /// reading and is never edited", so a citation of "§4 By country" has to mean the same section on every
     /// reading ever published. Renumbering would make a section number depend on how many dated readings
@@ -524,8 +828,8 @@ public static class CorpusSheetBuilder
 
         var tip =
             "The median CAI of the whole measured corpus. Every point is one reading taken on the day it is "
-            + "dated, kept as it was taken and never rewritten: a correction is a new reading on a new day, "
-            + "never an edit to an old one. So this line is read out of what was recorded at the time and is "
+            + "dated, kept as it was taken and never rewritten: a correction is a later reading on a later day, "
+            + "never an edit to an earlier one. So this line is read out of what was recorded at the time and is "
             + "never recomputed from today's corpus."
             + "\n\nOnly a median is drawn. The chart's axis is the fixed band scale a CAI is defined on, "
             + "which fits a median and leaves a share or a count to be stated as its own dated figure instead."
@@ -539,7 +843,7 @@ public static class CorpusSheetBuilder
             "trend",
             PageNodes.Widget(
                 "cai-trend",
-                ("kicker", "\u00a75 Series"),
+                ("kicker", "\u00a76 Series"),
                 ("tip", tip),
                 ("figures", JsonSerializer.Serialize(figures.Where(f => f is not null).ToList())),
                 ("series", weekly.Points()),
@@ -552,39 +856,10 @@ public static class CorpusSheetBuilder
                 ("sampled", weekly.Sampling)));
     }
 
-    // ── the masthead, §6 and the provenance ──────────────────────────────────────────────────────────────────
+    // ── §7 and the provenance ──────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// The figures a reader should see first, over the instant the reading was taken.
-    /// </summary>
-    /// <remarks>
-    /// ★★ THE INSTANT OF THE READING, NOT THE DAY AND NOT THE BUILD. The dateline is the label a reader
-    /// cites this sheet by, and two readings a day under one day stamp cannot be told apart.
-    /// </remarks>
-    private static Dictionary<string, object?>? Masthead(CorpusReading reading)
-    {
-        var codebases = Figure.Count(reading.Codebases, CodebasesBasis, reading.TakenAt);
-
-        return PageNodes.FigureBand(
-            "masthead",
-            "head",
-            null,
-            // ★ THE DAY, NOT THE MINUTE, where a reader meets it. This page is republished hourly, so a
-            //   timestamp in the masthead changed all day and said nothing a reader could use — and the
-            //   reading it describes is a day's reading. The exact instant is kept at the foot of the
-            //   page, in the note that makes the figure citable, which is the only place it has work to do.
-            PageProse.Day(reading.TakenAt),
-            null,
-            PageNodes.Reading(codebases, "Codebases"),
-            reading.SecurityReadings == 0
-                ? null
-                : PageNodes.Reading(
-                    Figure.Count(reading.SecurityReadings, CorpusReading.SurveyedBasis, reading.TakenAt),
-                    "Read for security"));
-    }
-
-    /// <summary>
-    /// §6. Where a reader goes from the sheet — and only to pages this build produced.
+    /// §7. Where a reader goes from the sheet — and only to pages this build produced.
     /// </summary>
     /// <remarks>
     /// ★★ A CARD IS OFFERED BECAUSE A PAGE WAS BUILT, NOT BECAUSE ONE PROBABLY WAS. The cards are counted
@@ -615,7 +890,7 @@ public static class CorpusSheetBuilder
             }
         }
 
-        return PageNodes.LinkCards("elsewhere", "§6 Elsewhere in this reading", null, cards);
+        return PageNodes.LinkCards("elsewhere", "§7 Elsewhere in this reading", null, cards);
     }
 
     /// <summary>What this reading is, and the one thing a reader must know before quoting it.</summary>

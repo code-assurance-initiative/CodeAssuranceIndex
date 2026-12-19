@@ -43,6 +43,82 @@ public static class SubjectTagWords
         ["travel-hospitality"] = "travel and hospitality",
     };
 
+    /// <summary>
+    /// The four facets of subject-tags.md §3, in the order the corpus sheet sets them out, each with every value the standard defines
+    /// for it. ★ The values are the standard's, so a facet lists a value nobody carries yet: that is how a page can say which ones are
+    /// defined and have no carrier, rather than letting an empty row look like a value that does not exist.
+    /// </summary>
+    public static readonly IReadOnlyList<TagFacet> Facets =
+    [
+        new("industry", "Industry",
+        [
+            "agriculture-food", "developer-tools-infrastructure", "education", "energy-utilities", "finance-banking",
+            "general-business-software", "healthcare-life-sciences", "insurance", "learning-and-examples", "manufacturing-industrial",
+            "media-entertainment-games", "professional-services", "public-sector", "real-estate-construction", "research-science",
+            "retail-ecommerce", "security", "telecommunications", "transport-logistics", "travel-hospitality",
+        ]),
+        new("frameworks", "Framework", ["aspnetcore", "fastapi", "flutter", "react", "spring-boot"]),
+        new("platforms", "Platform", ["android", "ios"]),
+        new("architecture", "Architecture", ["vertical-slices", "clean-hexagonal-onion", "ddd-tactical", "cqrs"]),
+    ];
+
+    /// <summary>Every value, by the short name a row of a chart carries. ★ The sentence form is <see cref="Names"/>; this is its label.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["vertical-slices"] = "Vertical slices",
+        ["clean-hexagonal-onion"] = "Clean, hexagonal or onion",
+        ["ddd-tactical"] = "Domain model (DDD)",
+        ["cqrs"] = "CQRS",
+        ["aspnetcore"] = "ASP.NET Core",
+        ["fastapi"] = "FastAPI",
+        ["flutter"] = "Flutter",
+        ["react"] = "React",
+        ["spring-boot"] = "Spring Boot",
+        ["android"] = "Android",
+        ["ios"] = "iOS",
+        ["agriculture-food"] = "Agriculture and food",
+        ["developer-tools-infrastructure"] = "Developer tools and infrastructure",
+        ["education"] = "Education",
+        ["energy-utilities"] = "Energy and utilities",
+        ["finance-banking"] = "Finance and banking",
+        ["general-business-software"] = "General business software",
+        ["healthcare-life-sciences"] = "Healthcare and life sciences",
+        ["insurance"] = "Insurance",
+        ["learning-and-examples"] = "Learning and examples",
+        ["manufacturing-industrial"] = "Manufacturing",
+        ["media-entertainment-games"] = "Media, entertainment and games",
+        ["professional-services"] = "Professional services",
+        ["public-sector"] = "Public sector",
+        ["real-estate-construction"] = "Real estate and construction",
+        ["research-science"] = "Research and science",
+        ["retail-ecommerce"] = "Retail and e-commerce",
+        ["security"] = "Security",
+        ["telecommunications"] = "Telecommunications",
+        ["transport-logistics"] = "Transport and logistics",
+        ["travel-hospitality"] = "Travel and hospitality",
+    };
+
+    /// <summary>The values a subject's tags carry under one facet, known to this build, or none.</summary>
+    public static IReadOnlyList<string> ValuesOf(SubjectTags? tags, string facet)
+    {
+        if (tags is null)
+        {
+            return [];
+        }
+
+        IEnumerable<SubjectTag> values = facet switch
+        {
+            "architecture" => tags.Architecture ?? [],
+            "frameworks" => tags.Frameworks ?? [],
+            "platforms" => tags.Platforms ?? [],
+            "industry" => tags.Industry is { } industry ? [industry] : [],
+            _ => [],
+        };
+
+        // ★ A value this build does not know is left out, never counted under its raw word (see the type's remarks).
+        return [.. values.Select(v => v.Value).Where(Names.ContainsKey).Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>The tags as plain sentences, with who stated them, or null when there is nothing to say.</summary>
     public static string? Sentences(SubjectTags? tags, string producer)
     {
@@ -74,3 +150,6 @@ public static class SubjectTagWords
         }
     }
 }
+
+/// <summary>One facet of subject-tags.md §3: its key in the package, its heading on a page, and every value the standard defines for it.</summary>
+public sealed record TagFacet(string Key, string Heading, IReadOnlyList<string> Values);

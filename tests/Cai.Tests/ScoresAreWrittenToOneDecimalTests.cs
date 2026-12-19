@@ -32,14 +32,13 @@ public sealed class ScoresAreWrittenToOneDecimalTests
     {
         var json = PageText.Json(CorpusSheetBuilder.Build(Corpus(), TakenAt));
 
-        // ★ A table cell, as the island receives it. The row props are an escaped JSON string inside the
-        //   node tree, so the quotes a cell is written with are backslashed here — assert on what is
-        //   actually published rather than on the shape the value has in C#.
-        Assert.Contains("\\\"70.0\\\"", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("\\\"70\\\"", json, StringComparison.Ordinal);
+        // ★ The row's median in words, as the board states it beside its dot (decision 0029: the dot is drawn from a number, and
+        //   the number a reader reads is this one).
+        Assert.Contains("median CAI 70.0 across", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("median CAI 70 across", json, StringComparison.Ordinal);
     }
 
-    /// <summary>★ And the country fold, which builds its row the same way.</summary>
+    /// <summary>★ And the country board, which builds its row the same way.</summary>
     [Fact]
     public void A_country_median_that_lands_on_a_whole_number_keeps_its_decimal()
     {
@@ -49,7 +48,7 @@ public sealed class ScoresAreWrittenToOneDecimalTests
 
         // The two surfaces state one median. They must spell it the same way.
         Assert.Contains("70.0", page, StringComparison.Ordinal);
-        Assert.Contains("\\\"70.0\\\"", json, StringComparison.Ordinal);
+        Assert.Contains("median CAI 70.0 across", json, StringComparison.Ordinal);
     }
 
     /// <summary>★ The corpus-wide medians on the surveys index, stated beside per-language rows that use PageProse.Score.</summary>
