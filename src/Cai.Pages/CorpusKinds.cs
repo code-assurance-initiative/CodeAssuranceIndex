@@ -12,8 +12,8 @@ namespace Cai.Pages;
 /// <para>★ THE NEWEST DELIVERY IS THE READING, as everywhere on the sheet. A codebase tagged once and untagged since is not counted on
 /// the strength of an older delivery.</para>
 ///
-/// <para>★ THE ROWS ARE THE DATA'S. A value nobody carries is no row; it is listed by <see cref="Uncarried"/>, so a reader can tell a
-/// value with no carrier from a value the standard does not define.</para>
+/// <para>★ THE ROWS ARE THE DATA'S. A value nobody carries is no row, and a facet nobody carries is no panel (decision 0030): the
+/// values the standard defines are in subject-tags.md §3, not repeated on the sheet.</para>
 /// </remarks>
 public sealed record CorpusKinds
 {
@@ -31,11 +31,6 @@ public sealed record CorpusKinds
 
     /// <summary>One entry per value with at least one carrier, facet by facet in the order of <see cref="SubjectTagWords.Facets"/>.</summary>
     public IReadOnlyList<KindStat> Values { get; }
-
-    /// <summary>The values of a facet that the standard defines and no codebase in the population carries, in the standard's order.</summary>
-    public IReadOnlyList<string> Uncarried(string facet) =>
-        [.. SubjectTagWords.Facets.Single(f => f.Key == facet).Values
-            .Where(v => !Values.Any(s => s.Facet == facet && s.Value == v))];
 
     /// <summary>Fold the corpus by kind of software.</summary>
     /// <param name="records">One record per measured codebase.</param>

@@ -63,16 +63,14 @@ public sealed class CorpusKindsTests
         Assert.Equal(1, Stat(kinds, "frameworks", "aspnetcore").Codebases);
     }
 
-    /// <summary>★ The rows come from the data: a value nobody carries is no row, and is named among the values with no carrier.</summary>
+    /// <summary>★ The rows come from the data: a value nobody carries is no row.</summary>
     [Fact]
-    public void A_value_nobody_carries_is_no_row_and_is_named_as_uncarried()
+    public void A_value_nobody_carries_is_no_row()
     {
         var kinds = CorpusKinds.From([Codebase(50, "Adequate", Frameworks("react"))]);
 
         Assert.DoesNotContain(kinds.Values, v => v.Value == "flutter");
-        Assert.Contains("flutter", kinds.Uncarried("frameworks"));
-        Assert.DoesNotContain("react", kinds.Uncarried("frameworks"));
-        Assert.Equal(["vertical-slices", "clean-hexagonal-onion", "ddd-tactical", "cqrs"], kinds.Uncarried("architecture"));
+        Assert.Contains(kinds.Values, v => v.Value == "react");
     }
 
     [Fact]

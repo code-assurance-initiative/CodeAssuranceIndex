@@ -24,6 +24,8 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **The corpus sheet names only the kinds somebody carries** ([decision 0030](docs/decisions/0030-the-corpus-sheet-names-only-the-kinds-somebody-carries.md)): a panel of §5 no longer
+  ends with the values nobody carries, and a facet nobody carries is no panel. No score, rubric or package version moves.
 - **The corpus sheet reads overview first, and says how sure each figure is** ([decision 0029](docs/decisions/0029-the-corpus-sheet-reads-overview-first-and-says-how-sure-each-figure-is.md)):
   the new [corpus-sheet.md](docs/spec/corpus-sheet.md) states how the sheet reads the corpus. The sheet opens with one card per section;
   every row of §3 to §5 carries a precision light in place of its count (a median of *n* codebases to within 28/√*n* CAI points, measured
