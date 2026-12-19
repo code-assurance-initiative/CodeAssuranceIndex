@@ -185,17 +185,16 @@ public sealed partial class CorpusSheetOverviewTests
         Assert.All(rows.Where(r => r.GetProperty("label").GetString() != "Insurance"), r => Assert.False(r.GetProperty("faded").GetBoolean()));
     }
 
+    /// <summary>★ The rows are the data's (decision 0030): a panel names no value nobody carries, and a facet nobody carries is no panel.</summary>
     [Fact]
-    public void Each_kind_panel_names_the_values_of_the_standard_nobody_carries_yet()
+    public void A_panel_lists_only_the_values_somebody_carries_and_a_facet_nobody_carries_is_no_panel()
     {
         var page = Sheet(Corpus(industries: 2));
+        var panels = Array(Island(page, "cai-kind-panels", "§5 By kind of software"), "panels");
 
-        Assert.Equal(
-            "Defined by the standard, none in this reading yet: ASP.NET Core, FastAPI, Flutter, React, Spring Boot.",
-            Panel(page, "Framework").GetProperty("none").GetString());
-        var architecture = Panel(page, "Architecture");
-        Assert.Empty(Rows(architecture));
-        Assert.Contains("Vertical slices", architecture.GetProperty("none").GetString(), StringComparison.Ordinal);
+        Assert.All(panels, p => Assert.False(p.TryGetProperty("none", out _)));
+        Assert.All(panels, p => Assert.NotEmpty(Rows(p)));
+        Assert.DoesNotContain(panels, p => p.GetProperty("heading").GetString() == "Architecture");
     }
 
     [Fact]

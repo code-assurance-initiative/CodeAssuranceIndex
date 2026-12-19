@@ -630,18 +630,9 @@ public static class CorpusSheetBuilder
                     };
                 })
                 .ToList();
-            var uncarried = kinds.Uncarried(facet.Key);
 
-            return new
-            {
-                heading = facet.Heading,
-                rows,
-                none = uncarried.Count == 0
-                    ? null
-                    : "Defined by the standard, none in this reading yet: "
-                      + string.Join(", ", uncarried.Select(v => SubjectTagWords.Labels[v])) + ".",
-            };
-        }).ToList();
+            return new { heading = facet.Heading, rows };
+        }).Where(p => p.rows.Count > 0).ToList();
 
         var industries = kinds.Values.Where(v => v.Facet == "industry").ToList();
         var readable = industries.Where(v => PrecisionLight.OfMedian(v.Codebases) is not PrecisionLevel.Red)

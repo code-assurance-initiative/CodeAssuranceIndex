@@ -58,10 +58,11 @@ The sheet opens with an overview: one card per section, its headline figure, lin
 4. **§4 By country**: the same, for every country with a page of its own (at least 10 codebases), and last one row, **Unknown**, for the
    codebases whose owner could not be placed in a country, read like any other row.
 5. **§5 By kind of software** ([subject-tags.md](subject-tags.md)): over the codebases whose newest delivery carries a tag, one panel per
-   facet, a row per value somebody carries, each with its median and middle half against those of the whole population; a row too few to
-   read is faded; each panel names the values the standard defines and nobody carries yet. Then every industry by band, each codebase in
-   the band its own verdict states, and the industries too few to read named instead of drawn. The overview's share for §5 is taken over
-   the codebases whose newest delivery is a package of MINOR 1.4 or later, the first that can carry a tag.
+   facet somebody carries, a row per value somebody carries, each with its median and middle half against those of the whole population;
+   a row too few to read is faded; the values nobody carries are left to subject-tags.md §3
+   ([decision 0030](../decisions/0030-the-corpus-sheet-names-only-the-kinds-somebody-carries.md)). Then every industry by band, each
+   codebase in the band its own verdict states, and the industries too few to read named instead of drawn. The overview's share for §5 is
+   taken over the codebases whose newest delivery is a package of MINOR 1.4 or later, the first that can carry a tag.
 6. **§6 Series**: the median of every recorded reading, one point a week.
 7. **§7 Elsewhere**: the pages of this reading.
 
