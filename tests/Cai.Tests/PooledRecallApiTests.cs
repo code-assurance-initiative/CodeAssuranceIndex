@@ -131,13 +131,13 @@ public sealed class PooledRecallApiTests(RegistryUnconfiguredFixture fx) : IClas
     /// that a quiet tool is a clean one.
     /// </summary>
     [Fact]
-    public async Task STAR_the_method_states_that_a_noise_rate_alone_measures_precision_only()
+    public async Task STAR_the_method_states_that_false_alarms_alone_reward_silence()
     {
         using var client = fx.Client();
         var body = await client.GetFromJsonAsync<JsonElement>("/api/noise/method", Ct);
 
         var raw = body.GetRawText();
-        Assert.Contains("precision", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("reward silence", raw, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("/api/noise/pooled", raw, StringComparison.Ordinal);
     }
 }

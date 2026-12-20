@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Cai.Tests;
 
-/// <summary>The publication surface over HTTP: census, actionability, and what is detectable.</summary>
+/// <summary>The publication surface over HTTP: census, actionability, and false alarms per 1,000 lines.</summary>
 public sealed class PublicationApiTests(RegistryUnconfiguredFixture fx) : IClassFixture<RegistryUnconfiguredFixture>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -30,20 +30,21 @@ public sealed class PublicationApiTests(RegistryUnconfiguredFixture fx) : IClass
         // 3.6 %. The tests below are about the census and the detectable difference; the exclusion ceiling
         // has its own tests, and a shared fixture that trips it teaches the wrong lesson everywhere.
         int reported = 100, int adjudicated = 80, int excluded = 3, int unrated = 17,
-        int validAndActionable = 30, int validNotActionable = 20, int noise = 30, int clusters = 12) =>
+        int validAndActionable = 30, int validNotActionable = 20, int noise = 30) =>
         new
         {
             // ★ Required since #23-2: a rate that does not name its period cannot be checked against the
             // method version that governed it.
-            period = "2026-09",
-            reported, adjudicated, excluded, unrated, validAndActionable, validNotActionable, noise, clusters,
+            period = "2027-09",
+            reported, adjudicated, excluded, unrated, validAndActionable, validNotActionable, noise,
             configuration = new { rulesetId = "watchdog-default-2026.08", isProductDefault = true },
             fixRateUnavailable = "fixture — this test is about the census and the threshold",
             rejudgeUnavailable = "fixture: no second pass in this test — the re-judge has its own tests",
 
             // ★★ The rest of the contract /api/noise/method publishes. Omitting it does not make a shorter
             // test; it makes a test of a publication the standard refuses. See PublicationContract.
-            locCovered = 4_200_000L,
+            repositories = PublicationFixture.Repositories(reported),
+            clusterTallies = PublicationFixture.Tallies(validAndActionable + validNotActionable + noise, noise),
             recallEstimate = 0.62,
             recallMethod = "pooled-union",
             claimClasses = new object[]
@@ -81,58 +82,74 @@ public sealed class PublicationApiTests(RegistryUnconfiguredFixture fx) : IClass
     }
 
     /// <summary>
-    /// ★★ The detectable difference is published, and a two-point move at twelve repositories is reported
-    /// as INDISTINGUISHABLE rather than as an improvement.
+    /// ★★ The published figure is false alarms per 1,000 production lines: the judged-noise share applied to every
+    /// reported finding, over the lines of every measured repository.
     /// </summary>
     [Fact]
-    public async Task STAR_a_move_smaller_than_the_threshold_is_not_reported_as_progress()
+    public async Task STAR_the_figure_is_false_alarms_per_thousand_lines_over_every_reported_finding()
     {
-        var (_, body) = await PublishAsync(new
-        {
-            period = "2026-09",
-            reported = 2000, adjudicated = 2000, excluded = 0, unrated = 0,
-            validAndActionable = 900, validNotActionable = 660, noise = 440,
-            clusters = 12,
-            previousRate = 0.20,
-            configuration = new { rulesetId = "watchdog-default-2026.08", isProductDefault = true },
-            fixRateUnavailable = "fixture — this test is about the detectable difference",
-            rejudgeUnavailable = "fixture: no second pass in this test — the re-judge has its own tests",
+        var (status, body) = await PublishAsync(Run());
 
-            // The contract, as every publication must carry it.
-            locCovered = 4_200_000L,
-            recallEstimate = 0.62,
-            recallMethod = "pooled-union",
-            claimClasses = new object[] { new { claimClass = "pointwise", judged = 2000, noise = 440 } },
-            toolVersion = "fixture-tool 1.0",
-            holdoutSeed = "fixture-seed",
-            modelSet = "fixture-judge@1",
-            gitMiningVerified = true,
-        });
+        Assert.Equal(HttpStatusCode.OK, status);
 
-        Assert.True(body.GetProperty("minimumDetectableDifference").GetDouble() > 0.02);
-        Assert.False(body.GetProperty("distinguishableFromPrevious").GetBoolean());
+        // 30 noise of 80 judged, applied to 100 reported = 37.5 false alarms, over 4.2 M lines.
+        Assert.Equal(37.5, body.GetProperty("estimatedFalseAlarms").GetDouble(), 6);
+        Assert.Equal(2 * PublicationFixture.LinesEach, body.GetProperty("linesScanned").GetInt64());
+        Assert.Equal(37.5 * 1000 / (2 * PublicationFixture.LinesEach),
+            body.GetProperty("falseAlarmsPer1000Lines").GetDouble(), 9);
+        Assert.Equal(100 * 1000d / (2 * PublicationFixture.LinesEach),
+            body.GetProperty("findingsPer1000Lines").GetDouble(), 9);
     }
 
-    /// <summary>
-    /// ★★ A run reporting one repository gets no threshold at all — any difference it shows is a fact
-    /// about that repository.
-    /// </summary>
+    /// <summary>★★ No share of findings publishes: not as a field, not under another name.</summary>
     [Fact]
-    public async Task STAR_one_repository_yields_no_detectable_difference()
-    {
-        var (_, body) = await PublishAsync(Run(clusters: 1));
-
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("minimumDetectableDifference").ValueKind);
-    }
-
-    /// <summary>★ The assumption behind the threshold is published, not buried in the implementation.</summary>
-    [Fact]
-    public async Task The_clustering_assumption_travels_with_the_number()
+    public async Task STAR_no_noise_share_is_published()
     {
         var (_, body) = await PublishAsync(Run());
 
-        Assert.Equal(0.05, body.GetProperty("intraClusterCorrelation").GetDouble(), 4);
-        Assert.Contains("cluster", body.GetProperty("mddNote").GetString()!, StringComparison.OrdinalIgnoreCase);
+        foreach (var gone in new[]
+                 {
+                     "noiseRate", "noiseRateInterval", "locCovered", "noisePer100kLoc", "validPer100kLoc",
+                     "minimumDetectableDifference", "distinguishableFromPrevious", "clusterAverages",
+                 })
+        {
+            Assert.False(body.TryGetProperty(gone, out _), $"{gone} is still published");
+        }
+
+        foreach (var c in body.GetProperty("claimClasses").EnumerateArray())
+        {
+            Assert.False(c.TryGetProperty("noiseRate", out _));
+        }
+
+        Assert.False(body.GetProperty("twelveMonth").TryGetProperty("rate", out _));
+    }
+
+    /// <summary>★★ The figure carries its interval and says how it was drawn, so anyone can recompute it.</summary>
+    [Fact]
+    public async Task STAR_the_interval_names_its_method_seed_and_replicates()
+    {
+        var (_, body) = await PublishAsync(Run());
+
+        var interval = body.GetProperty("falseAlarmsPer1000LinesInterval");
+        var figure = body.GetProperty("falseAlarmsPer1000Lines").GetDouble();
+        Assert.Equal("repository-bootstrap-95", interval.GetProperty("method").GetString());
+        Assert.Equal(2000, interval.GetProperty("replicates").GetInt32());
+        Assert.True(interval.GetProperty("seed").GetInt32() > 0);
+        Assert.InRange(figure, interval.GetProperty("low").GetDouble(), interval.GetProperty("high").GetDouble());
+    }
+
+    /// <summary>★ Every repository's lines and counts publish, so the arithmetic can be replayed.</summary>
+    [Fact]
+    public async Task Every_repository_publishes_with_its_lines_and_counts()
+    {
+        var (_, body) = await PublishAsync(Run());
+
+        var repos = body.GetProperty("repositories").EnumerateArray().ToList();
+        Assert.Equal(2, repos.Count);
+        Assert.All(repos, r => Assert.Equal(PublicationFixture.LinesEach, r.GetProperty("linesScanned").GetInt64()));
+        Assert.Equal(100, repos.Sum(r => r.GetProperty("reported").GetInt32()));
+        Assert.Equal(30, repos.Sum(r => r.GetProperty("noise").GetInt32()));
+        Assert.Contains("comment", body.GetProperty("lineCounting").GetString()!, StringComparison.Ordinal);
     }
 
     /// <summary>

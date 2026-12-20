@@ -37,8 +37,8 @@ internal static class BehaviouralQuestions
       + "actually answering makes the nine seconds evidence rather than a problem to explain away.";
 
     public const string RelationToTheRate =
-        "Reported separately and NOT folded into the noise rate. They are evidence ABOUT the taxonomy, not a "
-      + "second taxonomy: counting 'would not fix' as noise would silently redefine the published rate into a "
+        "Reported separately and NOT folded into the false alarms. They are evidence ABOUT the taxonomy, not a "
+      + "second taxonomy: counting 'would not fix' as noise would silently redefine the published figure into a "
       + "mixture of the two questions that asking both exists to keep apart.";
 }
 

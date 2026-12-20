@@ -77,7 +77,7 @@ internal static class Rejudge
 
     /// <summary>What agreement is measured on, stated because a reader would otherwise assume class-level.</summary>
     public const string Fold =
-        "noise vs not-noise. The noise KINDS are folded together, and so are the two valid ones: the rate is "
+        "noise vs not-noise. The noise KINDS are folded together, and so are the two valid ones: agreement is "
       + "taken over \"noise or not\", so two passes that agree about that and differ about the cause agree "
       + "about the number. Requiring class agreement would manufacture instability out of vocabulary.";
 

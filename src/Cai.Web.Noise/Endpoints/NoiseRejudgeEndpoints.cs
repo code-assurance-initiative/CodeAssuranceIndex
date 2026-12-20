@@ -80,7 +80,7 @@ internal static class NoiseRejudgeEndpoints
             unusable = outcome?.Unusable ?? [],
             note = outcome is null
                 ? "no second pass has been recorded for this period, so the judging has not been shown to "
-                + "reproduce. A rate published on it is unverified in the only sense CAI can verify."
+                + "reproduce. A figure published on it is unverified in the only sense CAI can verify."
                 : null,
         });
 

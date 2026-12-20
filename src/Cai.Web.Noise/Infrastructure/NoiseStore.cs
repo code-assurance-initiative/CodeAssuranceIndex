@@ -459,11 +459,24 @@ internal sealed class SqliteNoiseStore : INoiseStore
             try
             {
                 var root = System.Text.Json.JsonDocument.Parse(reader.GetString(1)).RootElement;
-                var noise = Read(root, "noise");
-                var judged = noise
-                           + Read(root, "validAndActionable")
-                           + Read(root, "validNotActionable");
-                list.Add(new PeriodTally(period, judged, noise));
+
+                // ★ The repositories each publication carries, with their lines and judged counts: the rolling
+                // figure pools them and resamples them within each period.
+                if (!root.TryGetProperty("repositories", out var repos)
+                    || repos.ValueKind != System.Text.Json.JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                list.Add(new PeriodTally(period,
+                [
+                    .. repos.EnumerateArray().Select(r => new RepositoryUnit(
+                        r.TryGetProperty("repoId", out var id) ? id.GetString() ?? "" : "",
+                        r.TryGetProperty("linesScanned", out var l) && l.TryGetInt64(out var lines) ? lines : 0,
+                        Read(r, "reported"),
+                        Read(r, "judged"),
+                        Read(r, "noise"))),
+                ]));
             }
             catch (System.Text.Json.JsonException)
             {

@@ -130,19 +130,22 @@ public sealed class NoiseStandardApiTests(RegistryUnconfiguredFixture fx) : ICla
     /// under-detection across every tool that adopted it.
     /// </summary>
     [Fact]
-    public async Task STAR_the_method_states_that_a_rate_alone_is_incomplete()
+    public async Task STAR_the_method_states_that_neither_figure_publishes_alone()
     {
         var json = await GetJsonAsync("/api/noise/method");
 
-        Assert.False(json.GetProperty("noiseRateIsAQualityScore").GetBoolean());
+        // ★★ The two published figures, and no share of findings.
+        Assert.True(json.GetProperty("noShareIsPublished").GetBoolean());
         Assert.True(json.GetProperty("requiresRecallCounterpart").GetBoolean());
+        var figures = json.GetProperty("publishedFigures");
+        Assert.True(figures.TryGetProperty("falseAlarmsPer1000Lines", out _));
+        Assert.True(figures.TryGetProperty("recall", out _));
+        Assert.Contains("comment", json.GetProperty("lineCounting").GetString()!, StringComparison.Ordinal);
 
-        // The absolutes are what expose suppression; the ratio alone hides it.
-        var required = json.GetProperty("requiredWithEveryRate").EnumerateArray()
+        var required = json.GetProperty("requiredWithEveryPublication").EnumerateArray()
             .Select(v => v.GetString()).ToList();
-        Assert.Contains("validPer100kLoc", required);
-        Assert.Contains("noisePer100kLoc", required);
-        Assert.Contains("recallEstimate", required);
+        Assert.Contains("repositories", required);
+        Assert.Contains("recallMethod", required);
     }
 
     /// <summary>
@@ -165,7 +168,7 @@ public sealed class NoiseStandardApiTests(RegistryUnconfiguredFixture fx) : ICla
         // state gets "not measurable under this method", never a zero.
         var statistical = json.GetProperty("claimClasses").EnumerateArray()
             .Single(v => v.GetProperty("claimClass").GetString() == "statistical");
-        Assert.False(statistical.GetProperty("admitsANoiseRate").GetBoolean());
+        Assert.False(statistical.GetProperty("admitsFalseAlarms").GetBoolean());
         Assert.Contains("not directly falsifiable",
             statistical.GetProperty("describes").GetString()!, StringComparison.OrdinalIgnoreCase);
 

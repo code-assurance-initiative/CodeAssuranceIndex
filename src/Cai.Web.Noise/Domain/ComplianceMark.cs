@@ -74,8 +74,8 @@ internal static class ComplianceMark
     public const string WordingRule =
         "The mark is 'Self-measured under the published protocol'. The participant ran and judged its own tool; the "
       + "standard checked that the run used the published holdout, was submitted before the deadline, reproduces and "
-      + "is published in full, and computed the rate from the participant's own judgements. It did not measure or "
-      + "examine the tool. The rate is the participant's own measurement, and under decision 0024, ruling 2, it is "
+      + "is published in full, and computed the figures from the participant's own judgements. It did not measure or "
+      + "examine the tool. The figures are the participant's own measurement, and under decision 0024, ruling 2, it is "
       + "never presented as CAI's measurement of the tool. The mark is never called 'CAI-approved', 'CAI-measured' or "
       + "'CAI-qualified', nor by any word for an audit or attestation of the tool, and this binds what CAI publishes "
       + "first.";
@@ -104,7 +104,7 @@ internal static class ComplianceMark
           + "re-judge of the period's seed-drawn sample within its published tolerance."),
         new(NumbersPublishedInFull,
             "a publication exists for this period and met the contract: the census balances, the claim classes "
-          + "are declared, and the absolutes are published beside the rate."),
+          + "are declared, and every repository's production lines are published beside the figures."),
     ];
 
     /// <summary>Decide the mark from the four facts.</summary>
@@ -145,8 +145,8 @@ internal static class ComplianceMark
             Statement: granted
                 ? $"{tool} is {Label} for {period}: it ran the published draw, submitted in time, passed every "
                 + "verification check, and published its numbers in full. That is a statement about the "
-                + "MEASUREMENT — it is not a statement about how good the tool is, which is what the published "
-                + "rate is for."
+                + "MEASUREMENT. It is not a statement about how good the tool is, which is what the published "
+                + "figures are for."
                 : $"{tool} is not {Label} for {period}. The conditions that did not hold are named above, each "
                 + "with the fact it reads. This is not a statement about how good the tool is.",
             AppealRoute: AppealRoute);

@@ -65,13 +65,14 @@ internal static class NoiseMethodEndpoints
             versionTakesEffectFromNextHoldout = true,
             changeControlRule = MethodVersions.Rule,
 
-            // ★★ The single most important sentence in the standard.
-            noiseRateIsAQualityScore = false,
+            // ★★ THE TWO PUBLISHED FIGURES, and the share that is not one.
+            publishedFigures = NoiseMethodRules.PublishedFigures(),
+            lineCounting = NoisePublicationPayload.LineCounting,
+            noShareIsPublished = true,
             requiresRecallCounterpart = true,
-            precisionOnlyWarning =
-                "A noise rate is a PRECISION measure. It says nothing about what a tool failed to find, "
-              + "and the cheapest way to improve one is to report less — so a specification publishing "
-              + "precision alone would reward under-detection across every tool that adopted it.",
+            silenceWarning =
+                "False alarms per 1,000 lines published alone reward silence: a tool that reports nothing has "
+              + "none. Recall is what makes silence visible, so neither figure publishes without the other.",
 
             // ★★ And the counterpart is REACHABLE, not merely required in prose. A rule that names an
             // obligation without providing a way to meet it gets skipped by everyone and blamed on nobody.
@@ -89,10 +90,8 @@ internal static class NoiseMethodEndpoints
               + "or more tools to /api/noise/pooled. One tool alone gets no recall figure — its recall "
               + "against a union it alone defines is 100% by construction.",
 
-            // The absolutes are what expose suppression; the ratio alone hides it. A tool at 42 valid /
-            // 8 noise per 100k LoC has a WORSE ratio than one at 12 valid / 2 noise, and is plainly the
-            // better instrument.
-            requiredWithEveryRate = NoiseMethodRules.RequiredWithEveryRate,
+            // ★★ What every publication must carry; /api/noise/publication refuses one without it.
+            requiredWithEveryPublication = NoiseMethodRules.RequiredWithEveryPublication,
 
             // ★★ ENFORCED, not merely published. This was a constant echoed here and compared against
             // nothing: exclusions above the ceiling now VOID a publication at /api/noise/publication.
@@ -136,26 +135,23 @@ internal static class NoiseMethodEndpoints
             verificationChecks = NoiseMethodRules.VerificationChecks(),
 
             exclusionRule =
-                "Items nobody could judge leave the rate. Their counts publish per dimension, and a run "
+                "Items nobody could judge leave the judged sample. Their counts publish, and a run "
               + "whose combined exclusions exceed the ceiling is VOID — not a pass with a caveat and not "
               + "a verdict on the tool: the instrument was unfit to run, so it is fixed and run again.",
 
-            // ★ A noise rate compares only tools making comparably falsifiable claims. "Line 42
-            // dereferences null" can be a false positive; "this file is a hotspot" cannot be, in the
-            // same sense — so a naive pooled rate penalises the more specific tool.
-            // ★★ Was a bare string array — the vocabulary was PUBLISHED and never implemented, so a
-            // submitter could read it and have nowhere to send it. Now each class carries what it asserts
-            // and whether it admits a rate at all, and /publication refuses a result without the breakdown.
+            // ★ False alarms compare only between tools making comparably falsifiable claims. "Line 42
+            // dereferences null" can be a false alarm; "this file is a hotspot" cannot be, in the same sense.
             claimClasses = NoiseMethodRules.ClaimClassRules(),
             claimClassRule =
-                "Every dimension declares its class, and rates publish PER CLASS as well as pooled. A "
-              + "tool that is 95% pointwise and one that is 80% statistical do not have comparable "
-              + "pooled rates, and presenting them side by side is a category error.",
+                "Every dimension declares its class, and judged and noise counts publish PER CLASS as well "
+              + "as pooled. A tool whose output is mostly pointwise and one whose output is mostly "
+              + "statistical do not have comparable pooled counts, and presenting them side by side is a "
+              + "category error.",
 
             reportingRule =
-                "Publish both the pooled (micro) and cluster-weighted (macro) average, and the "
-              + "leave-one-out range. Excluding an outlying repository is NOT permitted — dropping a "
-              + "repo for having a high or low rate is selecting on the outcome.",
+                "Publish every repository's production lines and counts, and the figure with each repository "
+              + "left out in turn. Excluding an outlying repository is NOT permitted: dropping a repo for "
+              + "having a high or low figure is selecting on the outcome.",
 
             // ★★ THE COMPLIANCE MARK (#4), published as conditions rather than as a badge. Mechanical or it is
             // an unreviewable veto held by a participant over its rivals.
@@ -182,14 +178,11 @@ internal static class NoiseMethodEndpoints
             // nothing said where to go.
             contestation = NoiseMethodRules.ContestationRule(),
 
-            // ★★ THE ROLLING FIGURE, published as a rule rather than as a habit. 02 §5 lists it as required
-            // with every rate and nothing computed one.
+            // ★★ THE ROLLING FIGURE, published as a rule rather than as a habit.
             twelveMonth = NoiseMethodRules.TwelveMonthRule(),
 
-            // ★★ AND NOW THE RULE HAS AN IMPLEMENTATION BEHIND IT. reportingRule above required both averages
-            // while the publication carried only a COUNT of clusters, which cannot produce a cluster-weighted
-            // anything — a rule published and unimplementable at the same time.
-            clusterAverages = NoiseMethodRules.ClusterAveragesRule(),
+            // ★★ HOW ONE REPOSITORY'S WEIGHT IS SHOWN, never removed.
+            leaveOneOut = NoiseMethodRules.LeaveOneOutRule(),
         });
     }
 

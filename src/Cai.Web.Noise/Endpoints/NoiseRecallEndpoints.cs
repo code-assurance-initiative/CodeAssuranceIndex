@@ -157,7 +157,7 @@ internal static class NoiseRecallEndpoints
             // Each is a candidate honeypot — an upstream fix is exactly the earned source they need.
             calledNoiseThenFixed = summary.CalledNoiseThenFixed,
 
-            note = "an anchor, not a complement. The fix rate is not one minus the noise rate: valid "
+            note = "an anchor beside the false alarms, never derived from them: valid "
                  + "findings go unfixed for want of time, and worthless ones are 'fixed' by a refactor "
                  + "that touched the line. Read them side by side; a sharp disagreement means one is wrong.",
         });

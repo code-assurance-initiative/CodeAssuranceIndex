@@ -24,6 +24,11 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **The Noise Standard publishes false alarms per 1,000 lines and recall** ([decision 0031](docs/decisions/0031-the-noise-standard-publishes-false-alarms-per-thousand-lines-and-recall.md)):
+  method `noise-2.0`, from period 2026-12. A publication lists every measured repository with its production lines and reported findings,
+  and publishes `falseAlarmsPer1000Lines` with a repository bootstrap interval, beside recall. The noise rate, the per-100k absolutes, the
+  per-class and per-stratum rates, the two averages and the minimum detectable difference leave the publication. Periods governed by
+  `noise-1.0-draft` are refused. No score moves; no result had been published.
 - **The corpus sheet names only the kinds somebody carries** ([decision 0030](docs/decisions/0030-the-corpus-sheet-names-only-the-kinds-somebody-carries.md)): a panel of §5 no longer
   ends with the values nobody carries, and a facet nobody carries is no panel. No score, rubric or package version moves.
 - **The corpus sheet reads overview first, and says how sure each figure is** ([decision 0029](docs/decisions/0029-the-corpus-sheet-reads-overview-first-and-says-how-sure-each-figure-is.md)):

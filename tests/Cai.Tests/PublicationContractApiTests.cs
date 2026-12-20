@@ -37,7 +37,7 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
     {
         // ★ The period the number measures — required since #23-2, so the rate can be tied to the
         // method version that governed it.
-        ["period"] = "2026-09",
+        ["period"] = "2027-09",
         ["reported"] = 2000,
         ["adjudicated"] = 1900,
         ["excluded"] = 60,
@@ -45,8 +45,8 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 560,
         ["noise"] = 440,
-        ["clusters"] = 14,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2000),
+        ["clusterTallies"] = PublicationFixture.Tallies(1900, 440),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[]
@@ -78,9 +78,9 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
         var (status, body) = await PublishAsync(Complete());
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal(4_200_000, body.GetProperty("locCovered").GetInt64());
-        Assert.True(body.GetProperty("validPer100kLoc").GetDouble() > 0);
-        Assert.True(body.GetProperty("noisePer100kLoc").GetDouble() > 0);
+        Assert.Equal(2 * PublicationFixture.LinesEach, body.GetProperty("linesScanned").GetInt64());
+        Assert.True(body.GetProperty("falseAlarmsPer1000Lines").GetDouble() > 0);
+        Assert.Equal("noise-2.0", body.GetProperty("methodVersion").GetString());
     }
 
     [Fact]
@@ -121,18 +121,93 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
     }
 
     [Fact]
-    public async Task STAR_A_Rate_Without_Its_LoC_Denominator_Is_Refused()
+    public async Task STAR_A_Result_Without_Its_Repositories_And_Their_Lines_Is_Refused()
     {
-        // ★★ The ratio hides suppression; the absolutes expose it. 42 valid / 8 noise per 100k LoC has a
-        // WORSE ratio than 12 valid / 2 noise and is plainly the better instrument, so a rate whose
-        // denominator the measured party controls cannot be the headline.
+        // ★★ The published figure divides by the production lines of every measured repository. Without them
+        // there is no figure.
         var run = Complete();
-        run.Remove("locCovered");
+        run.Remove("repositories");
 
         var (status, body) = await PublishAsync(run);
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
-        Assert.Contains("locCovered", Fields(body));
+        Assert.Contains("repositories", Fields(body));
+    }
+
+    [Fact]
+    public async Task STAR_A_Repository_Without_Lines_Is_Refused_By_Name()
+    {
+        var run = Complete();
+        run["repositories"] = new object[]
+        {
+            new { repoId = "fixture/alpha", linesScanned = 2_100_000L, reported = 1000 },
+            new { repoId = "fixture/beta", linesScanned = 0L, reported = 1000 },
+        };
+
+        var (status, body) = await PublishAsync(run);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("repositories.linesScanned", Fields(body));
+        Assert.Contains("fixture/beta", body.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task STAR_A_Repository_Listed_Twice_Is_Refused_Because_It_Would_Lower_The_Figure()
+    {
+        var run = Complete();
+        run["repositories"] = new object[]
+        {
+            new { repoId = "fixture/alpha", linesScanned = 2_100_000L, reported = 1000 },
+            new { repoId = "fixture/beta", linesScanned = 2_100_000L, reported = 1000 },
+            new { repoId = "fixture/beta", linesScanned = 2_100_000L, reported = 0 },
+        };
+
+        var (status, body) = await PublishAsync(run);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("repositories.repoId", Fields(body));
+    }
+
+    [Fact]
+    public async Task STAR_Repositories_Must_Report_The_Same_Findings_As_The_Census()
+    {
+        var run = Complete();
+        run["repositories"] = PublicationFixture.Repositories(1500);
+
+        var (status, body) = await PublishAsync(run);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("repositories.reported", Fields(body));
+    }
+
+    [Fact]
+    public async Task STAR_Tallies_On_A_Repository_The_Run_Does_Not_List_Are_Refused()
+    {
+        var run = Complete();
+        run["clusterTallies"] = new object[]
+        {
+            new { clusterId = "fixture/alpha", judged = 950, noise = 220 },
+            new { clusterId = "somewhere/else", judged = 950, noise = 220 },
+        };
+
+        var (status, body) = await PublishAsync(run);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("clusterTallies", Fields(body));
+        Assert.Contains("somewhere/else", body.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task STAR_A_Period_Governed_By_The_First_Version_Cannot_Publish_In_The_Second_Versions_Shape()
+    {
+        var run = Complete();
+        run["period"] = "2026-10";
+
+        var (status, body) = await PublishAsync(run);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Contains("period", Fields(body));
+        Assert.Contains("noise-1.0-draft", body.GetRawText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -215,45 +290,22 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
     }
 
     [Fact]
-    public async Task STAR_The_Statistical_Class_Gets_No_Rate_Rather_Than_A_Zero()
+    public async Task STAR_The_Statistical_Class_Is_Marked_Not_Measurable_And_Every_Class_Publishes_As_Counts()
     {
-        // ★★ "Not measurable under this method" is an honest cell in a table; a blank that reads as clean is
-        // not, and a computed number would measure the raters' opinions rather than the tool. A statistical
-        // claim — "this file is a hotspot" — has no false-positive state to be wrong about.
+        // ★★ "Not measurable under this method" is a stated cell; a blank that reads as clean is not. A statistical
+        // claim ("this file is a hotspot") has no false-alarm state to be wrong about.
         var (status, body) = await PublishAsync(Complete());
 
         Assert.Equal(HttpStatusCode.OK, status);
         var byClass = body.GetProperty("claimClasses").EnumerateArray()
             .ToDictionary(c => c.GetProperty("claimClass").GetString()!, c => c);
 
-        Assert.Equal(JsonValueKind.Null, byClass["statistical"].GetProperty("noiseRate").ValueKind);
         Assert.False(byClass["statistical"].GetProperty("measurable").GetBoolean());
-        Assert.Contains("no false-positive state",
+        Assert.Contains("no false-alarm state",
             byClass["statistical"].GetProperty("notMeasurableReason").GetString()!, StringComparison.Ordinal);
-
-        // …while the falsifiable classes do carry one, each over its own denominator.
-        Assert.True(byClass["pointwise"].GetProperty("noiseRate").GetDouble() > 0);
-        Assert.True(byClass["advisory"].GetProperty("noiseRate").GetDouble() > 0);
-
-        // And the reader is told how much of the run was measurable at all.
-        Assert.True(body.GetProperty("measurableShare").GetDouble() < 1.0);
-        Assert.True(body.GetProperty("pooledRateComparable").GetBoolean());
-    }
-
-    [Fact]
-    public async Task STAR_A_Tool_With_No_Falsifiable_Output_Is_Marked_Not_Comparable()
-    {
-        // ★★ A tool that only ever says "this area deserves attention" is not a clean tool; it is a tool
-        // this instrument cannot read. Scoring it would publish the single most misleading number the
-        // standard could produce.
-        var run = Complete();
-        run["claimClasses"] = new object[] { new { claimClass = "statistical", judged = 1900, noise = 440 } };
-
-        var (status, body) = await PublishAsync(run);
-
-        Assert.Equal(HttpStatusCode.OK, status);
-        Assert.False(body.GetProperty("pooledRateComparable").GetBoolean());
-        Assert.Equal(0.0, body.GetProperty("measurableShare").GetDouble());
+        Assert.Equal(1400, byClass["pointwise"].GetProperty("judged").GetInt32());
+        Assert.Equal(300, byClass["pointwise"].GetProperty("noise").GetInt32());
+        Assert.False(byClass["pointwise"].TryGetProperty("noiseRate", out _));
     }
 
     [Fact]
@@ -313,7 +365,7 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
         // the shape of the contract. This is also the honest description of what was wrong with the endpoint
         // before: it reported the first problem it found and had no opinion about the other eight.
         var run = Complete();
-        foreach (var f in new[] { "locCovered", "recallMethod", "claimClasses", "toolVersion", "gitMiningVerified" })
+        foreach (var f in new[] { "repositories", "recallMethod", "claimClasses", "toolVersion", "gitMiningVerified" })
         {
             run.Remove(f);
         }
@@ -322,7 +374,7 @@ public sealed class PublicationContractApiTests(RegistryUnconfiguredFixture fx)
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
         var fields = Fields(body);
-        Assert.Contains("locCovered", fields);
+        Assert.Contains("repositories", fields);
         Assert.Contains("recallMethod", fields);
         Assert.Contains("claimClasses", fields);
         Assert.Contains("toolVersion", fields);

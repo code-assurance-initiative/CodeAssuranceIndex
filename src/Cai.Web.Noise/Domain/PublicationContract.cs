@@ -73,12 +73,13 @@ internal static class PublicationContract
     /// <summary>
     /// Everything wrong with a submitted publication, in one pass.
     /// </summary>
-    /// <param name="loc">
-    /// Lines of code the run covered — the denominator of the absolutes. ★★ Required, because the RATIO hides
-    /// suppression and the absolutes expose it: a tool at 42 valid / 8 noise per 100k LoC has a worse ratio
-    /// than one at 12 valid / 2 noise, and is plainly the better instrument. A ratio whose denominator the
-    /// measured party controls is not a headline.
+    /// <param name="repositories">
+    /// Every repository the run measured, with its production lines and the findings reported on it. ★★ Required,
+    /// because the published figure is false alarms per 1,000 production lines, and a figure whose denominator is
+    /// missing or partial is no figure.
     /// </param>
+    /// <param name="reported">The census's reported count, which the repositories must add up to.</param>
+    /// <param name="clusterTallies">The judged and noise counts per repository, which the interval resamples.</param>
     /// <param name="recallEstimate">The recall counterpart, or null when the method is "none".</param>
     /// <param name="recallMethod">Which of <see cref="RecallMethods"/> produced it.</param>
     /// <param name="recallNote">Required when the method is "none" — the absence publishes with its reason.</param>
@@ -95,7 +96,9 @@ internal static class PublicationContract
     /// which fails: a run that cannot say is a run that did not check.
     /// </param>
     public static IReadOnlyList<ContractBreach> Check(
-        long? loc,
+        IReadOnlyList<NoiseStandardEndpoints.RepositoryLinesEntry>? repositories,
+        int reported,
+        IReadOnlyCollection<ClusterTally> clusterTallies,
         double? recallEstimate, string? recallMethod, string? recallNote,
         IReadOnlyCollection<ClaimClassTally> claims,
         string? toolVersion, string? holdoutSeed, string? modelSet,
@@ -110,7 +113,7 @@ internal static class PublicationContract
         var breaches = new List<ContractBreach>();
 
         CheckPeriod(period, breaches);
-        CheckAbsolutes(loc, breaches);
+        CheckRepositories(repositories, reported, clusterTallies, breaches);
         CheckRecall(recallEstimate, recallMethod, recallNote, breaches);
         CheckComparability(claims, breaches);
         CheckGitMining(gitMiningVerified, breaches);
@@ -134,9 +137,21 @@ internal static class PublicationContract
         if (string.IsNullOrWhiteSpace(period))
         {
             breaches.Add(new ContractBreach("period",
-                "the publication must name the period it measures (yyyy-MM). Without it the rate cannot be "
+                "the publication must name the period it measures (yyyy-MM). Without it the result cannot be "
               + "checked against the method version that governed it, and a later method change becomes "
               + "indistinguishable from a reinterpretation of an old number."));
+        }
+        else if (MethodVersions.InForceFor(period) is { } inForce
+                 && !string.Equals(inForce.Version, NoiseStandardEndpoints.MethodVersion, StringComparison.Ordinal))
+        {
+            // ★★ A PERIOD IS JUDGED BY THE VERSION IN FORCE FOR IT, and this server publishes only the current
+            // version's figures. A period governed by an earlier version cannot be published in a shape that version
+            // did not define.
+            breaches.Add(new ContractBreach("period",
+                $"{period} is governed by {inForce.Version}, and this server publishes results under "
+              + $"{NoiseStandardEndpoints.MethodVersion} only, from "
+              + $"{MethodVersions.History[^1].EffectiveFromPeriod}. A period is never published under a version "
+              + "that did not govern it."));
         }
         else if (MethodVersions.InForceFor(period) is null)
         {
@@ -147,16 +162,98 @@ internal static class PublicationContract
         }
     }
 
-    // ── The absolutes ────────────────────────────────────────────────────────────────────────
-    private static void CheckAbsolutes(long? loc, List<ContractBreach> breaches)
+    // ── The repositories and their lines ─────────────────────────────────────────────────────
+    //
+    // ★★ THE DENOMINATOR OF THE PUBLISHED FIGURE. False alarms per 1,000 lines divides by the production lines of
+    // every measured repository, so a repository left out shrinks it and a repository counted twice inflates it, and
+    // the second is the flattering direction. Both are refused, by name.
+    private static void CheckRepositories(
+        IReadOnlyList<NoiseStandardEndpoints.RepositoryLinesEntry>? repositories,
+        int reported,
+        IReadOnlyCollection<ClusterTally> clusterTallies,
+        List<ContractBreach> breaches)
     {
-        if (loc is not > 0)
+        if (repositories is not { Count: > 0 })
         {
-            breaches.Add(new ContractBreach("locCovered",
-                "the run must state the LoC it covered. Every rate here is also published per 100k LoC, "
-              + "because the ratio hides suppression and the absolutes expose it: 42 valid / 8 noise per "
-              + "100k has a worse ratio than 12 valid / 2 noise and is plainly the better instrument. A "
-              + "ratio whose denominator the measured party controls is not a headline."));
+            breaches.Add(new ContractBreach("repositories",
+                "the run must list every repository it measured, each with its production lines (lines of "
+              + "production code that are neither blank nor only a comment) and the findings reported on it. The "
+              + "published figure is false alarms per 1,000 of those lines, and a repository with no finding "
+              + "still counts in the denominator."));
+            return;
+        }
+
+        var unnamed = repositories.Count(r => string.IsNullOrWhiteSpace(r.RepoId));
+        if (unnamed > 0)
+        {
+            breaches.Add(new ContractBreach("repositories.repoId",
+                $"{unnamed} repositor{(unnamed == 1 ? "y has" : "ies have")} no repoId. A line count that "
+              + "names no repository cannot be checked against the draw."));
+        }
+
+        var repeated = repositories
+            .Where(r => !string.IsNullOrWhiteSpace(r.RepoId))
+            .GroupBy(r => r.RepoId!, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
+        if (repeated.Count > 0)
+        {
+            breaches.Add(new ContractBreach("repositories.repoId",
+                "these repositories are listed more than once, which would count their lines twice and lower "
+              + "the figure: " + string.Join(", ", repeated) + "."));
+        }
+
+        var uncounted = repositories
+            .Where(r => r.LinesScanned is not > 0)
+            .Select(r => r.RepoId ?? "(unnamed)")
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
+        if (uncounted.Count > 0)
+        {
+            breaches.Add(new ContractBreach("repositories.linesScanned",
+                "every repository needs its production lines, counted above zero: "
+              + string.Join(", ", uncounted.Take(10))
+              + (uncounted.Count > 10 ? $" (+{uncounted.Count - 10} more)" : "") + "."));
+        }
+
+        if (repositories.Any(r => r.Reported is not >= 0))
+        {
+            breaches.Add(new ContractBreach("repositories.reported",
+                "every repository needs the number of findings reported on it, zero or more."));
+        }
+        else if (repositories.Sum(r => r.Reported!.Value) != reported)
+        {
+            breaches.Add(new ContractBreach("repositories.reported",
+                $"the repositories report {repositories.Sum(r => r.Reported!.Value)} findings between them and the "
+              + $"census reports {reported}. The false alarms are estimated over every reported finding, so the "
+              + "two must be the same findings."));
+        }
+
+        if (clusterTallies.Count == 0)
+        {
+            breaches.Add(new ContractBreach("clusterTallies",
+                "the run must carry its judged and noise counts per repository. The interval on the published "
+              + "figure resamples repositories, because findings cluster by repository."));
+            return;
+        }
+
+        var listed = repositories
+            .Where(r => !string.IsNullOrWhiteSpace(r.RepoId))
+            .Select(r => r.RepoId!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var strays = clusterTallies
+            .Select(t => t.ClusterId)
+            .Where(id => !listed.Contains(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
+        if (strays.Count > 0)
+        {
+            breaches.Add(new ContractBreach("clusterTallies",
+                "these tallies name repositories the run does not list, so their lines are not in the "
+              + "denominator: " + string.Join(", ", strays) + "."));
         }
     }
 
@@ -168,9 +265,9 @@ internal static class PublicationContract
         {
             breaches.Add(new ContractBreach("recallMethod",
                 "a recall estimate must NAME its method, and the five available methods do not measure the "
-              + "same thing. Send one of: " + string.Join(", ", RecallMethods) + ". A noise rate is a "
-              + "PRECISION measure; published alone it rewards reporting less, across every tool that "
-              + "adopts the standard."));
+              + "same thing. Send one of: " + string.Join(", ", RecallMethods) + ". False alarms per 1,000 "
+              + "lines published alone reward reporting less: a tool that reports nothing has none. Recall "
+              + "is what makes silence visible."));
         }
         else if (string.Equals(recallMethod, "none", StringComparison.OrdinalIgnoreCase))
         {
@@ -179,7 +276,7 @@ internal static class PublicationContract
             if (string.IsNullOrWhiteSpace(recallNote))
             {
                 breaches.Add(new ContractBreach("recallNote",
-                    "recallMethod 'none' must carry a reason, and the reason publishes. A precision figure "
+                    "recallMethod 'none' must carry a reason, and the reason publishes. A false-alarm figure "
                   + "beside an unexplained silence about recall is the exact asymmetry this standard exists "
                   + "to remove."));
             }
@@ -200,9 +297,9 @@ internal static class PublicationContract
         {
             breaches.Add(new ContractBreach("claimClasses",
                 "declare how falsifiable this tool's output is, per class (pointwise / structural / "
-              + "statistical / advisory). Without it the rate penalises specificity: the more checkable "
+              + "statistical / advisory). Without it the counts penalise specificity: the more checkable "
               + "your output, the more of it can be shown wrong, and the worse you look beside a tool whose "
-              + "claims are softer. The rate publishes per class and never only pooled."));
+              + "claims are softer. The counts publish per class and never only pooled."));
         }
         else if (claims.Sum(c => c.Judged) == 0)
         {
@@ -315,8 +412,8 @@ internal static class PublicationContract
           + string.Create(
                 System.Globalization.CultureInfo.InvariantCulture, $"{Rejudge.Tolerance:P0}") + ": "
           + RejudgeFailureDetail(outcome)
-          + ". A rate read off a process that disagrees with itself by more than the moves "
-          + "the rate is used to argue about is not a measurement. Fix the judging and re-run it — a "
+          + ". A figure read off a process that disagrees with itself by more than the moves "
+          + "the figure is used to argue about is not a measurement. Fix the judging and re-run it. A "
           + "stated reason covers the absence of a second pass, not a failed one."));
     }
 
@@ -344,7 +441,7 @@ internal static class PublicationContract
                 "the published number must carry the configuration it was measured under: the ruleset, "
               + "anything disabled or altered from the shipping default, and whether that configuration is "
               + "what customers get. Every other requirement here constrains the run; this one constrains "
-              + "the tool, and without it the rate describes a setup nobody can identify."));
+              + "the tool, and without it the figure describes a setup nobody can identify."));
 
             return;
         }

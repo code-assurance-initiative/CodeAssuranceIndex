@@ -2,47 +2,47 @@ using System.Globalization;
 
 namespace Cai.Web.Noise;
 
-/// <summary>One period's judged findings, as the rolling figure needs them.</summary>
+/// <summary>One period's repositories, as the rolling figure needs them.</summary>
 /// <remarks>
 /// ★ Periods are <c>yyyy-MM</c> so they compare and sort lexically — the same reason the method versions use that
 /// format. A period appearing more than once is a CORRECTION (publications are append-only), and the later row
 /// supersedes rather than averaging with the earlier one.
 /// </remarks>
-internal sealed record PeriodTally(string Period, int Judged, int Noise);
+internal sealed record PeriodTally(string Period, IReadOnlyList<RepositoryUnit> Repositories);
 
-/// <summary>The pooled rate over a rolling window, and how much of the window it actually covers.</summary>
+/// <summary>The pooled figure over a rolling window, and how much of the window it actually covers.</summary>
 /// <param name="Periods">How many distinct periods went in.</param>
 /// <param name="SpansTheFullWindow">
 /// ★★ Whether it is really a twelve-month figure. A three-period pool is a real and useful number and is NOT the
 /// annual one; presenting one as the other is the natural failure here, because it looks identical and is
 /// available from month one.
 /// </param>
-/// <param name="Rate">Pooled noise over pooled judged, or null over an empty window.</param>
-/// <param name="IntervalLow">Wilson 95 % low. ★ Over twelve periods this is tight, which is the point.</param>
-/// <param name="IntervalHigh">Wilson 95 % high.</param>
+/// <param name="Lines">The production lines of every repository in the window, each period's counted once.</param>
+/// <param name="EstimatedFalseAlarms">Each period's estimate, summed.</param>
+/// <param name="Per1000Lines">False alarms per 1,000 lines over the window, or null over an empty window.</param>
+/// <param name="IntervalLow">Repository bootstrap 95 % low, resampling within each period.</param>
+/// <param name="IntervalHigh">Repository bootstrap 95 % high.</param>
 internal sealed record RollingSummary(
     int Periods,
     bool SpansTheFullWindow,
     string? FirstPeriod,
     string? LastPeriod,
-    int Judged,
-    int Noise,
-    double? Rate,
+    long Lines,
+    double? EstimatedFalseAlarms,
+    double? Per1000Lines,
     double? IntervalLow,
     double? IntervalHigh,
     string? Note);
 
 /// <summary>
-/// The rolling twelve-month figure 02 §5 requires beside every rate.
+/// The rolling twelve-month figure 02 §5 requires beside every published figure.
 /// </summary>
 /// <remarks>
-/// <para>★★ A SINGLE PERIOD'S INTERVAL IS WIDE ENOUGH TO HIDE MOST MOVEMENTS. On 1,800 judged findings a
-/// two-point change sits inside the Wilson interval, and the minimum detectable difference computed over
-/// repositories is wider still — so month-to-month comparison is mostly noise about noise. Pooling the window is
-/// what makes a trend legible.</para>
+/// <para>★★ A SINGLE PERIOD'S INTERVAL IS WIDE ENOUGH TO HIDE MOST MOVEMENTS, so month-to-month comparison is
+/// mostly noise about noise. Pooling the window is what makes a trend legible.</para>
 ///
 /// <para>★★ ROLLING, not cumulative. Pooling everything ever published would make the figure insensitive to
-/// exactly the change a reader is looking for, and a tool that improved a year ago would carry its old rate for
+/// exactly the change a reader is looking for, and a tool that improved a year ago would carry its old figure for
 /// ever.</para>
 /// </remarks>
 internal static class RollingFigure
@@ -69,7 +69,7 @@ internal static class RollingFigure
         if (Month(throughPeriod) is not { } last)
         {
             return new RollingSummary(
-                0, false, null, null, 0, 0, null, null, null,
+                0, false, null, null, 0, null, null, null, null,
                 $"'{throughPeriod}' is not a yyyy-MM period, so a twelve-month window cannot be placed around "
               + "it. Periods are yyyy-MM precisely so they can be compared and windowed.");
         }
@@ -92,15 +92,12 @@ internal static class RollingFigure
         if (window.Count == 0)
         {
             return new RollingSummary(
-                0, false, null, null, 0, 0, null, null, null,
-                "no periods have been published, so there is no rolling figure. This is an absence, not a rate "
+                0, false, null, null, 0, null, null, null, null,
+                "no periods have been published, so there is no rolling figure. This is an absence, not a figure "
               + "of zero.");
         }
 
-        var judged = window.Sum(t => t.Judged);
-        var noise = window.Sum(t => t.Noise);
-        var rate = judged > 0 ? (double?)noise / judged : null;
-        var interval = PublicationSurface.WilsonIntervalOrNull(noise, judged);
+        var figure = FalseAlarmsPerThousandLines.Compute([.. window.Select(t => t.Repositories)]);
         var full = window.Count >= WindowMonths;
 
         return new RollingSummary(
@@ -108,11 +105,11 @@ internal static class RollingFigure
             SpansTheFullWindow: full,
             FirstPeriod: window[0].Period,
             LastPeriod: window[^1].Period,
-            Judged: judged,
-            Noise: noise,
-            Rate: rate,
-            IntervalLow: interval?.Low,
-            IntervalHigh: interval?.High,
+            Lines: figure.Lines,
+            EstimatedFalseAlarms: figure.EstimatedFalseAlarms,
+            Per1000Lines: figure.Per1000Lines,
+            IntervalLow: figure.IntervalLow,
+            IntervalHigh: figure.IntervalHigh,
             Note: full ? null : ShortWindowNote(window.Count));
     }
 
@@ -133,7 +130,7 @@ internal static class RollingFigure
         var window = WindowMonths.ToString(CultureInfo.InvariantCulture);
 
         return $"this pools {n} of {window} periods, so it is not yet a twelve-month figure. It is a real "
-             + $"pooled rate over {n} period(s) and must not be quoted as the annual one — the two look "
+             + $"pooled figure over {n} period(s) and must not be quoted as the annual one: the two look "
              + "identical and only this line distinguishes them.";
     }
 }

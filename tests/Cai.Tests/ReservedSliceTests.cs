@@ -182,7 +182,7 @@ public sealed class ReservedSliceApiTests(RegistryUnconfiguredFixture fx)
         using var client = fx.Client();
         var response = await client.PostAsJsonAsync("/api/noise/publication", new Dictionary<string, object?>
         {
-            ["period"] = "2026-09",
+            ["period"] = "2027-09",
             ["reported"] = 2000,
             ["adjudicated"] = 1800,
             ["excluded"] = 36,
@@ -190,8 +190,8 @@ public sealed class ReservedSliceApiTests(RegistryUnconfiguredFixture fx)
             ["validAndActionable"] = 900,
             ["validNotActionable"] = 360,
             ["noise"] = 540,
-            ["clusters"] = 10,
-            ["locCovered"] = 4_200_000L,
+            ["repositories"] = PublicationFixture.Repositories(2000),
+            ["clusterTallies"] = PublicationFixture.Tallies(1800, 540),
             ["recallEstimate"] = 0.62,
             ["recallMethod"] = "pooled-union",
             ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged = 1800, noise = 540 } },

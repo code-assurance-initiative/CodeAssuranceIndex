@@ -32,7 +32,7 @@ public sealed class FixRateHeadlineApiTests(RegistryUnconfiguredFixture fx) : IC
     {
         // ★ The period the number measures — required since #23-2, so the rate can be tied to the
         // method version that governed it.
-        ["period"] = "2026-09",
+        ["period"] = "2027-09",
         ["reported"] = 2100,
         ["adjudicated"] = 1800,
         ["excluded"] = 60,
@@ -40,14 +40,14 @@ public sealed class FixRateHeadlineApiTests(RegistryUnconfiguredFixture fx) : IC
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 460,
         ["noise"] = 440,
-        ["clusters"] = 12,
         // ★ The re-judge gate, required since #7b. Declared ABSENT rather than faked.
         ["rejudgeUnavailable"] = "fixture: no second pass in this test — the re-judge has its own tests",
         // ★★ THE REST OF THE CONTRACT. These fields were listed at /api/noise/method as required with
         // every rate long before anything enforced them, and this fixture is what "a complete result"
         // looks like. A fixture that omits them is not a shorter test — it is a test of a publication
         // the standard would refuse.
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2100),
+        ["clusterTallies"] = PublicationFixture.Tallies(1800, 440),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[]

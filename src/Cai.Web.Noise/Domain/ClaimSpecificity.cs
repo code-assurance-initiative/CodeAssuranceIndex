@@ -49,29 +49,18 @@ internal enum ClaimClass
     Advisory,
 }
 
-/// <summary>One class's share of a run, and the rate measured within it.</summary>
+/// <summary>One class's judged findings within a run.</summary>
 /// <param name="Class">Which class.</param>
 /// <param name="Judged">Findings of this class that reached a verdict.</param>
 /// <param name="Noise">Of those, how many were noise.</param>
 internal sealed record ClaimClassTally(ClaimClass Class, int Judged, int Noise)
 {
-    /// <summary>
-    /// The noise rate within this class, or null where the class does not admit one.
-    /// </summary>
-    /// <remarks>
-    /// ★★ NULL for <see cref="ClaimClass.Statistical"/>, always — not zero, and not a number computed
-    /// anyway. A statistical claim has no false-positive state, so a rate over it is a number about the
-    /// raters' opinions rather than about the tool. Reported as "not measurable under this method".
-    /// </remarks>
-    public double? NoiseRate =>
-        Class == ClaimClass.Statistical || Judged == 0 ? null : (double)Noise / Judged;
-
-    /// <summary>Whether this class admits a noise rate at all.</summary>
+    /// <summary>Whether this class admits a false alarm at all.</summary>
     public bool Measurable => Class != ClaimClass.Statistical;
 }
 
 /// <summary>
-/// The comparability rules: what a rate may be compared against, and what must be verified first.
+/// The comparability rules: what a count may be compared against, and what must be verified first.
 /// </summary>
 internal static class ClaimSpecificity
 {
@@ -101,37 +90,7 @@ internal static class ClaimSpecificity
         ClaimClass.Pointwise => "A claim about a specific location. Fully falsifiable.",
         ClaimClass.Structural => "A claim about a named artefact's shape. Mostly falsifiable.",
         ClaimClass.Statistical =>
-            "A claim about attention or risk. NOT directly falsifiable, so it gets no noise rate.",
+            "A claim about attention or risk. NOT directly falsifiable, so it has no false-alarm state.",
         _ => "A recommendation resting on a finding. Scored separately from the finding it rests on.",
     };
-
-    /// <summary>
-    /// The share of a run that is measurable at all — pointwise, structural and advisory over everything.
-    /// </summary>
-    /// <remarks>
-    /// ★ Published beside every pooled rate, because a pooled rate over a run that is mostly statistical is
-    /// a rate over a minority of the output. A reader given only the percentage cannot tell.
-    /// </remarks>
-    public static double? MeasurableShare(IReadOnlyCollection<ClaimClassTally> tallies)
-    {
-        ArgumentNullException.ThrowIfNull(tallies);
-
-        var all = tallies.Sum(t => t.Judged);
-        return all == 0 ? null : (double)tallies.Where(t => t.Measurable).Sum(t => t.Judged) / all;
-    }
-
-    /// <summary>
-    /// True when a run has no falsifiable output at all, and therefore gets NO noise rate.
-    /// </summary>
-    /// <remarks>
-    /// ★★ The standard says "not measurable under this method" rather than scoring such a tool zero. A tool
-    /// that only ever says "this area deserves attention" is not a clean tool; it is a tool this instrument
-    /// cannot read, and publishing 0 % for it would be the single most misleading number the standard could
-    /// produce.
-    /// </remarks>
-    public static bool NothingFalsifiable(IReadOnlyCollection<ClaimClassTally> tallies)
-    {
-        ArgumentNullException.ThrowIfNull(tallies);
-        return tallies.Count > 0 && tallies.Where(t => t.Measurable).Sum(t => t.Judged) == 0;
-    }
 }

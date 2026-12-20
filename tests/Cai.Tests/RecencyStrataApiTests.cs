@@ -7,7 +7,7 @@ using Xunit;
 namespace Cai.Tests;
 
 /// <summary>
-/// The overfitting number: how much better a tool looks on code it was developed against.
+/// The recency declaration: which judged findings fell on code the tool was developed against.
 /// </summary>
 /// <remarks>
 /// <para>★★ THE MOST INTERESTING FIGURE THE STANDARD PRODUCES, and one no vendor would publish about itself
@@ -36,7 +36,7 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
     {
         // ★ The period the number measures — required since #23-2, so the rate can be tied to the
         // method version that governed it.
-        ["period"] = "2026-09",
+        ["period"] = "2027-09",
         ["reported"] = 2000,
         ["adjudicated"] = 1900,
         ["excluded"] = 60,
@@ -44,8 +44,8 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 560,
         ["noise"] = 440,
-        ["clusters"] = 14,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2000),
+        ["clusterTallies"] = PublicationFixture.Tallies(1900, 440),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged = 1900, noise = 440 } },
@@ -59,10 +59,10 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
     };
 
     [Fact]
-    public async Task STAR_The_Pristine_Versus_Trained_Gap_Publishes()
+    public async Task STAR_The_Strata_Publish_As_Counts_And_No_Share()
     {
-        // ★★ 24 % noise on code it has never seen against 12 % on code it was developed against: the rate a
-        // reader would have been shown is the blend, and the blend is the least informative of the three.
+        // ★★ The declaration publishes per stratum as judged and noise counts. A share per stratum moves with the
+        // code in it, as any share of findings does, so none publishes.
         var run = Complete();
         run["recencyStrata"] = new object[]
         {
@@ -78,10 +78,11 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
         Assert.True(recency.GetProperty("declared").GetBoolean());
         Assert.True(recency.GetProperty("hasPristineSlice").GetBoolean());
 
-        // 0.24 − (170/1400) ≈ 0.1186 — a twelve-point gap, which is most of the number.
-        var gap = recency.GetProperty("overfittingGapPoints").GetDouble();
-        Assert.InRange(gap, 0.118, 0.119);
-        Assert.True(recency.GetProperty("gapIsNotable").GetBoolean());
+        var strata = recency.GetProperty("strata").EnumerateArray().ToList();
+        Assert.Equal(120, strata.Single(t => t.GetProperty("stratum").GetString() == "never-trained")
+            .GetProperty("noise").GetInt32());
+        Assert.All(strata, t => Assert.False(t.TryGetProperty("noiseRate", out _)));
+        Assert.False(recency.TryGetProperty("overfittingGapPoints", out _));
     }
 
     [Fact]
@@ -103,7 +104,6 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
         var recency = body.GetProperty("recency");
         Assert.True(recency.GetProperty("declared").GetBoolean());
         Assert.False(recency.GetProperty("hasPristineSlice").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, recency.GetProperty("overfittingGapPoints").ValueKind);
         Assert.Contains("pristine slice", recency.GetProperty("note").GetString()!, StringComparison.Ordinal);
     }
 
@@ -130,35 +130,5 @@ public sealed class RecencyStrataApiTests(RegistryUnconfiguredFixture fx)
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Contains("sort-of-trained", body.GetProperty("error").GetString()!, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_Small_Gap_Is_Not_Notable()
-    {
-        // ★ The threshold is stated rather than left to the reader, and it flags a run for reading — it never
-        // voids one. The standard does not get to decide that a vendor overfitted.
-        Assert.False(RecencyStrata.GapIsNotable(0.01));
-        Assert.True(RecencyStrata.GapIsNotable(RecencyStrata.NotableGapPoints));
-    }
-
-    [Fact]
-    public void STAR_The_Gap_Is_Signed_Because_The_Sign_Means_Something()
-    {
-        // ★★ Positive is the overfitting direction: noisier on code it has never seen. NEGATIVE is odd enough
-        // to be worth a look rather than a boast — it usually means the trained slice is harder, not that
-        // familiarity hurt. Folding to an absolute value would lose exactly that.
-        var overfitted = RecencyStrata.OverfittingGap(
-        [
-            new RecencyTally(RecencyStratum.NeverTrained, 100, 30),
-            new RecencyTally(RecencyStratum.TrainedOneCycleAgo, 100, 10),
-        ]);
-        var inverted = RecencyStrata.OverfittingGap(
-        [
-            new RecencyTally(RecencyStratum.NeverTrained, 100, 10),
-            new RecencyTally(RecencyStratum.TrainedOneCycleAgo, 100, 30),
-        ]);
-
-        Assert.True(overfitted > 0);
-        Assert.True(inverted < 0);
     }
 }
