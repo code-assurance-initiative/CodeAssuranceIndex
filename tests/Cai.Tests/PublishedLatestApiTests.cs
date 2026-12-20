@@ -32,8 +32,8 @@ public sealed class PublishedLatestApiTests(RegistryUnconfiguredFixture fx)
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 1900 - 900 - noise,
         ["noise"] = noise,
-        ["clusters"] = 14,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2000),
+        ["clusterTallies"] = PublicationFixture.Tallies(1900, noise),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged = 1900, noise } },
@@ -62,24 +62,24 @@ public sealed class PublishedLatestApiTests(RegistryUnconfiguredFixture fx)
         // ── Two periods, published out of order ───────────────────────────────────────────────────
         // ★★ 2026-11 second but also LATEST: the answer must come from the period, not from insertion
         // order, or a correction to an older period would become "the current number".
-        await client.PostAsJsonAsync("/api/noise/publication", Publication("2026-09", 440), Ct);
-        await client.PostAsJsonAsync("/api/noise/publication", Publication("2026-11", 300), Ct);
-        await client.PostAsJsonAsync("/api/noise/publication", Publication("2026-09", 441), Ct);
+        await client.PostAsJsonAsync("/api/noise/publication", Publication("2027-09", 440), Ct);
+        await client.PostAsJsonAsync("/api/noise/publication", Publication("2027-11", 300), Ct);
+        await client.PostAsJsonAsync("/api/noise/publication", Publication("2027-09", 441), Ct);
 
         var latest = await client.GetAsync("/api/noise/published", Ct);
         var body = JsonDocument.Parse(await latest.Content.ReadAsStringAsync(Ct)).RootElement;
 
         Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
-        Assert.Equal("2026-11", body.GetProperty("period").GetString());
+        Assert.Equal("2027-11", body.GetProperty("period").GetString());
         Assert.Equal(300, body.GetProperty("noise").GetInt32());
 
         // ★ The same qualifiers the period route carries — a consumer must not get a thinner body here.
-        Assert.True(body.GetProperty("noiseRateInterval").GetProperty("high").GetDouble() > 0);
+        Assert.True(body.GetProperty("falseAlarmsPer1000LinesInterval").GetProperty("high").GetDouble() > 0);
         Assert.True(body.GetProperty("publishedAt").GetDateTimeOffset() > DateTimeOffset.MinValue);
         Assert.Equal(0, body.GetProperty("supersededCount").GetInt32());
 
         // ★ And what else exists, so a reader can walk back through the history.
-        Assert.Contains("2026-09",
+        Assert.Contains("2027-09",
             body.GetProperty("publishedPeriods").EnumerateArray().Select(p => p.GetString()));
     }
 }

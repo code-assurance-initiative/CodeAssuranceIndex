@@ -54,6 +54,16 @@ internal static class MethodVersions
                 "First published method: the six-verdict set, the cascade, the crowd layer, the holdout rules, "
               + "and what a published result must carry. Announced before the 2026-09 holdout was drawn, so it "
               + "governs that period from its start rather than being applied to it afterwards."),
+        new(
+            Version: "noise-2.0",
+            AnnouncedAt: new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero),
+            EffectiveFromPeriod: "2026-12",
+            Rationale:
+                "Decision 0031: a publication carries recall and false alarms per 1,000 production lines, and no "
+              + "noise share. A share of findings moves with the code: a codebase with few real problems makes "
+              + "every finding noise, and a tool that reports less looks cleaner. A run states each measured "
+              + "repository's production lines. Announced before any holdout for 2026-12 was drawn, and no "
+              + "result had been published under noise-1.0-draft."),
     ];
 
     /// <summary>The rule, in the words it publishes in.</summary>

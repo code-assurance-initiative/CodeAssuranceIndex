@@ -178,7 +178,7 @@ internal static class NoiseSubmissionEndpoints
         completenessNote = r.Uncovered.Count == 0
             ? "full coverage: every drawn repository appears in this run."
             : $"PARTIAL coverage: {r.CoveredRepositories} of {r.HoldoutRepositories} drawn repositories "
-              + "appear in this run. A rate computed over a subset is not comparable with one computed "
+              + "appear in this run. A figure computed over a subset is not comparable with one computed "
               + "over the whole holdout.",
 
         problems = r.Problems,

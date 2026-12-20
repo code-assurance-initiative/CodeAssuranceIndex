@@ -72,14 +72,12 @@ internal static class NoisePublicationEndpoints
             return recencyRefusal;
         }
 
-        // ★★ BOTH AVERAGES, from per-cluster tallies. 02 §5: "so no repository can dominate unseen".
+        // ★★ PER-REPOSITORY TALLIES: the judged and noise counts the interval resamples.
         var clusterTallies = (request.ClusterTallies ?? [])
             .Where(t => !string.IsNullOrWhiteSpace(t.ClusterId))
             .Select(t => new ClusterTally(t.ClusterId!, t.Judged ?? 0, t.Noise ?? 0, t.ClaimClass))
             .ToList();
-        var clusterAverages = ClusterAverages.Compute(clusterTallies);
 
-        var rolling = RollingFor(request, store);
         var rejudgeOutcome = RejudgeOutcomeFor(request.Period ?? "", store);
 
         if (TallyMismatch(request, clusterTallies) is { } mismatch)
@@ -97,8 +95,11 @@ internal static class NoisePublicationEndpoints
             return anchorRefusal;
         }
 
+        var repositories = RepositoryUnits(request.Repositories!, clusterTallies);
+        var rolling = RollingFor(request.Period ?? "", repositories, store);
+
         var payload = NoisePublicationPayload.Build(new PublicationInputs(
-            request, claims, recency, clusterTallies, clusterAverages, rolling, rejudgeOutcome, anchor));
+            request, claims, recency, repositories, rolling, rejudgeOutcome, anchor));
 
         // ★★ STORED, so there is something to transclude. #23-4 has CAI own the published result and
         // watchdog.canine.dev render it at request time rather than keeping a copy — two copies drifting
@@ -166,20 +167,40 @@ internal static class NoisePublicationEndpoints
         return null;
     }
 
-    private static RollingSummary RollingFor(PublicationRequest request, INoiseStore store)
+    /// <summary>Each listed repository with its lines, what was reported on it, and what was judged of that.</summary>
+    /// <remarks>★ A repository with no tally was reached and nothing on it was judged: it keeps its lines and its
+    /// reported findings, and contributes no judged finding.</remarks>
+    private static List<RepositoryUnit> RepositoryUnits(
+        IReadOnlyList<RepositoryLinesEntry> repositories, List<ClusterTally> clusterTallies)
     {
-        // ★★ THE ROLLING TWELVE-MONTH FIGURE, pooled from the append-only publication store — plus THIS
-        // period, which is not stored yet. Leaving the current one out would publish a "rolling figure
-        // beside a rate" that excludes that very rate: visibly wrong on the first period and subtly wrong
-        // for ever after. 02 §5 lists it as required with every rate, and it existed nowhere.
-        var judgedNow = request.ValidAndActionable + request.ValidNotActionable + request.Noise;
+        var tallied = clusterTallies
+            .GroupBy(t => t.ClusterId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => (Judged: g.Sum(t => t.Judged), Noise: g.Sum(t => t.Noise)),
+                StringComparer.OrdinalIgnoreCase);
+
+        return
+        [
+            .. repositories
+                .OrderBy(r => r.RepoId, StringComparer.Ordinal)
+                .Select(r => tallied.TryGetValue(r.RepoId!, out var t)
+                    ? new RepositoryUnit(r.RepoId!, r.LinesScanned!.Value, r.Reported!.Value, t.Judged, t.Noise)
+                    : new RepositoryUnit(r.RepoId!, r.LinesScanned!.Value, r.Reported!.Value, 0, 0)),
+        ];
+    }
+
+    private static RollingSummary RollingFor(
+        string period, IReadOnlyList<RepositoryUnit> repositories, INoiseStore store)
+    {
+        // ★★ THE ROLLING TWELVE-MONTH FIGURE, pooled from the append-only publication store, plus THIS period, which
+        // is not stored yet. Leaving the current one out would publish a rolling figure that excludes the figure
+        // beside it.
         return RollingFigure.Compute(
             [
                 .. store.PublishedTallies().Where(t =>
-                    !string.Equals(t.Period, request.Period, StringComparison.Ordinal)),
-                new PeriodTally(request.Period ?? "", judgedNow, request.Noise),
+                    !string.Equals(t.Period, period, StringComparison.Ordinal)),
+                new PeriodTally(period, repositories),
             ],
-            throughPeriod: request.Period ?? "");
+            throughPeriod: period);
     }
 
     private static RejudgeOutcome? RejudgeOutcomeFor(string period, INoiseStore store)
@@ -200,9 +221,9 @@ internal static class NoisePublicationEndpoints
 
     private static IResult? TallyMismatch(PublicationRequest request, List<ClusterTally> clusterTallies)
     {
-        // ★★ TWO ROUTES TO ONE NUMBER IS HOW THEY DRIFT. The headline rate comes from the census counts and
-        // the micro average from the tallies; if they disagree, one of them is wrong and publishing both
-        // would let the reader pick. Checked here rather than in the contract because it is a relation
+        // ★★ TWO ROUTES TO ONE NUMBER IS HOW THEY DRIFT. The census counts and the per-repository tallies must
+        // describe the same judged findings; if they disagree, one of them is wrong and the figure would be
+        // computable two ways. Checked here rather than in the contract because it is a relation
         // between two parts of THIS request, not a requirement the method states about a result.
         var judgedFromCensus = request.ValidAndActionable + request.ValidNotActionable + request.Noise;
         var talliedJudged = clusterTallies.Sum(t => t.Judged);
@@ -223,7 +244,7 @@ internal static class NoisePublicationEndpoints
                     field = "clusterTallies",
                     error = $"the per-cluster tallies add up to {talliedJudged} judged and "
                           + $"{talliedNoise} noise, but the census says {judgedFromCensus} and "
-                          + $"{request.Noise}. One of the two is wrong: the pooled rate would then be "
+                          + $"{request.Noise}. One of the two is wrong: the figure would then be "
                           + "computable two ways with two answers, and a reader shown both could pick.",
                 },
             },
@@ -235,7 +256,10 @@ internal static class NoisePublicationEndpoints
         PublicationRequest request, List<ClaimClassTally> claims, RejudgeOutcome? rejudgeOutcome)
     {
         var breaches = PublicationContract.Check(
-            request.LocCovered,
+            request.Repositories, request.Reported,
+            [.. (request.ClusterTallies ?? [])
+                .Where(t => !string.IsNullOrWhiteSpace(t.ClusterId))
+                .Select(t => new ClusterTally(t.ClusterId!, t.Judged ?? 0, t.Noise ?? 0, t.ClaimClass))],
             request.RecallEstimate, request.RecallMethod, request.RecallNote,
             claims,
             request.ToolVersion, request.HoldoutSeed, request.ModelSet,
@@ -257,7 +281,7 @@ internal static class NoisePublicationEndpoints
         return Results.BadRequest(new
         {
             error = "this result does not meet the contract /api/noise/method publishes. Every "
-                  + "requirement below exists because a rate without it invites a comparison that "
+                  + "requirement below exists because a figure without it invites a comparison that "
                   + "cannot be made fairly.",
             breaches = breaches.Select(b => new { field = b.Field, error = b.Error }),
             methodVersion = MethodVersion,
@@ -298,7 +322,7 @@ internal static class NoisePublicationEndpoints
     /// </summary>
     /// <remarks>
     /// ★ ONE implementation behind both routes. Two would be two chances for the keyed and the latest answer to
-    /// carry different fields, and a consumer that got a thinner body from one of them would render a rate
+    /// carry different fields, and a consumer that got a thinner body from one of them would render a figure
     /// without its interval — the one thing #23-4 forbids outright.
     /// </remarks>
     private static IResult ServePublished(INoisePublicationStore store, string? period)

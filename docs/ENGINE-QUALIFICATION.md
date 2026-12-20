@@ -288,8 +288,10 @@ Synthetic repositories written to a protocol can drift into a recognisable style
 window, CAI also measures the noise of every engine that publishes CAI on real code, by the method of the
 [noise standard](https://codeassuranceindex.info/noise/): a sample of public repositories drawn before any engine runs,
 CAI running the engine at the pinned revisions, and blind judges from more than one model family giving each sampled
-finding one of the standard's verdicts. The result is shown in the engine's report beside its holdout figures, so a
-reader can see whether they hold on real code; if they drift apart, the holdout protocol is changed.
+finding one of the standard's verdicts. The result, false alarms per 1,000 production lines beside recall
+([decision 0031](decisions/0031-the-noise-standard-publishes-false-alarms-per-thousand-lines-and-recall.md)), is shown in the engine's
+report beside its holdout figures, so a reader can see whether they hold on real code; if they drift apart, the holdout protocol is
+changed.
 
 A tool that does not publish CAI may still submit its own noise run under the noise standard. Such a result is
 labelled *self-measured* and never appears in an engine report.

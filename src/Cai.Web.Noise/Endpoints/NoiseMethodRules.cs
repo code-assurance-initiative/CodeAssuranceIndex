@@ -14,20 +14,53 @@ internal static class NoiseMethodRules
         rationale = v.Rationale,
     });
 
-    internal static readonly string[] RequiredWithEveryRate =
+    internal static readonly string[] RequiredWithEveryPublication =
     [
-        "validPer100kLoc",
-        "noisePer100kLoc",
-        "recallEstimate",
+        "period",
+        "repositories",
+        "clusterTallies",
         "recallMethod",
-        "exclusionCount",
-        "exclusionRate",
-        "actionabilityRate",
-        "claimClassBreakdown",
+        "claimClasses",
         "toolVersion",
         "holdoutSeed",
-        "minimumDetectableDifference",
+        "modelSet",
+        "gitMiningVerified",
+        "configuration",
     ];
+
+    /// <summary>The two figures a publication carries, defined as the standard defines them.</summary>
+    internal static object PublishedFigures() => new
+    {
+        falseAlarmsPer1000Lines = new
+        {
+            definition =
+                "the false alarms in everything the tool reported, per 1,000 production lines of the measured "
+              + "repositories. The false alarms are estimated: the judged-noise share of the judged sample, "
+              + "applied to every finding reported. Each repository's lines count once, and a repository with no "
+              + "finding still counts.",
+            interval = FalseAlarmsPerThousandLines.IntervalMethod,
+            intervalRule =
+                "a bootstrap that resamples repositories, because findings cluster by repository. "
+              + $"{FalseAlarmsPerThousandLines.Replicates} replicates, seed {FalseAlarmsPerThousandLines.Seed}, "
+              + "2.5th and 97.5th percentiles. A replicate that draws no judged finding uses the full sample's "
+              + "share. Below two repositories no interval is drawn.",
+            why =
+                "a share of findings moves with the code, not the detector: a codebase with few real problems "
+              + "makes every finding noise, a team that fixes true findings earlier raises the share, and the "
+              + "cheapest way to lower a share is to report less. False alarms per 1,000 lines say how often "
+              + "the detector says something untrue, per amount of code it read.",
+        },
+        recall = new
+        {
+            definition =
+                "the share of known problems the tool found, with the method that produced the reference named. "
+              + "A recall of 'none' publishes with its reason.",
+            methods = PublicationContract.RecallMethods,
+        },
+        notPublished =
+            "the judged-noise share as a figure, a merged figure over noise and valid but not actionable "
+          + "findings, and any signal-to-noise ratio.",
+    };
 
     internal static object PooledRecallRule() => new
     {
@@ -126,7 +159,7 @@ internal static class NoiseMethodRules
     {
         claimClass = ClaimSpecificity.Wire(c),
         describes = ClaimSpecificity.Describes(c),
-        admitsANoiseRate = c != ClaimClass.Statistical,
+        admitsFalseAlarms = c != ClaimClass.Statistical,
     });
 
     internal static object ComplianceMarkRule() => new
@@ -138,10 +171,10 @@ internal static class NoiseMethodRules
         appealRoute = ComplianceMark.AppealRoute,
         conditions = ComplianceMark.Conditions.Select(c => new { c.Name, c.Reads }),
         published = "/api/noise/mark/{period}",
-        isNotAQualityBadge = "Three of the four conditions are about PROCESS. A tool with a poor noise "
-                           + "rate that ran the published draw, submitted in time and published in full "
-                           + "earns the mark — it states that the measurement happened properly, and the "
-                           + "rate states how it went.",
+        isNotAQualityBadge = "Three of the four conditions are about PROCESS. A tool with many false "
+                           + "alarms that ran the published draw, submitted in time and published in full "
+                           + "earns the mark. It states that the measurement happened properly, and the "
+                           + "published figures state how it went.",
     };
 
     internal static object IntentRegisterRule() => new
@@ -201,9 +234,9 @@ internal static class NoiseMethodRules
                          + "it: a contestation mechanism that removed what it overturned would be a "
                          + "withdrawal mechanism, and the register would become 'the verdicts nobody "
                          + "objected to'.",
-        effectOnAPublishedRate = "an overturned verdict does not silently change a published number. "
-                               + "The rate is corrected by publishing the period again, which the "
-                               + "append-only publication record shows as a correction.",
+        effectOnAPublishedFigure = "an overturned verdict does not silently change a published number. "
+                                 + "The figure is corrected by publishing the period again, which the "
+                                 + "append-only publication record shows as a correction.",
     };
 
     internal static object TwelveMonthRule() => new
@@ -212,32 +245,26 @@ internal static class NoiseMethodRules
         pooledFrom = "the published results for the window ending at the period, from the append-only "
                    + "publication record, plus the period being published. A corrected period counts "
                    + "ONCE, at its latest value.",
-        why = "A single period's interval is wide enough to hide most movements, and the minimum "
-            + "detectable difference computed over repositories is wider still — so month-to-month "
-            + "comparison is mostly noise about noise. The rolling figure is the only rate here whose "
+        why = "A single period's interval is wide enough to hide most movements, so month-to-month "
+            + "comparison is mostly noise about noise. The rolling figure is the only one here whose "
             + "interval can support a claim about a trend.",
         shortWindowRule = "A window covering fewer than the full twelve periods is published as such: "
-                        + "it is a real pooled rate and it is not yet a twelve-month figure. The two "
+                        + "it is a real pooled figure and it is not yet a twelve-month figure. The two "
                         + "look identical, so `spansTheFullWindow` is what separates them.",
-        interval = "wilson-95",
+        figure = "false alarms per 1,000 lines: each period's estimated false alarms summed, over each "
+               + "period's production lines summed.",
+        interval = FalseAlarmsPerThousandLines.IntervalMethod + ", resampling repositories within each period",
     };
 
-    internal static object ClusterAveragesRule() => new
+    internal static object LeaveOneOutRule() => new
     {
-        requires = "clusterTallies: one entry per repository with its judged and noise counts, "
-                 + "optionally per claim class. A count of clusters is enough for the clustering "
-                 + "interval and cannot produce a cluster-weighted average.",
-        why = "The pooled rate is a count over a count, so a repository contributing half the findings "
-            + "contributes half the rate and can dominate the number unseen. The remedy is NOT to drop "
-            + "the outlier — excluding a repository for having an extreme rate is selecting on the "
-            + "outcome — it is a second average that weights repositories equally, published beside "
-            + "the first.",
-        notableDivergence = ClusterAverages.NotableDivergence,
-        divergenceMeans = "a run to READ twice, never a run to void: neither average is the wrong "
-                        + "answer, and which one to quote depends on the question asked.",
-        emptyClusters = "a repository the run reached and judged nothing in has NO rate and is "
-                      + "excluded from the macro. Counting it as 0 % would improve the number for "
-                      + "going unjudged.",
+        requires = "repositories with their production lines and reported findings, and clusterTallies: one "
+                 + "entry per repository with its judged and noise counts, optionally per claim class.",
+        publishes = "the figure with each repository removed in turn: the lowest, the highest, and the "
+                  + "repository whose removal moves it furthest.",
+        why = "One repository can hold much of the lines or much of the false alarms, and the figure then "
+            + "describes that repository. Dropping it would select on the outcome, so it is named and the "
+            + "range without it is published.",
         talliesMustMatchTheCensus = true,
     };
 }

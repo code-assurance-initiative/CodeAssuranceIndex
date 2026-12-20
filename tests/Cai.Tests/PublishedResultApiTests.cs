@@ -40,8 +40,8 @@ public sealed class PublishedResultApiTests(RegistryUnconfiguredFixture fx)
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 1900 - 900 - noise,
         ["noise"] = noise,
-        ["clusters"] = 14,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2000),
+        ["clusterTallies"] = PublicationFixture.Tallies(1900, noise),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged = 1900, noise } },
@@ -74,49 +74,17 @@ public sealed class PublishedResultApiTests(RegistryUnconfiguredFixture fx)
     // ── The interval ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void STAR_The_Wilson_Interval_Is_Arithmetic_Not_A_Guess()
+    public async Task STAR_The_Published_Figure_Carries_Its_Interval()
     {
-        // ★★ 50 of 100 at 95 % is the textbook case: Wilson gives roughly 0.404 to 0.596. Asserting a known
-        // pair is what stops a plausible-looking formula shipping — a normal-approximation interval would give
-        // 0.402 to 0.598 here and diverge badly at the extremes, which is exactly where a noise rate lives.
-        var (low, high) = PublicationSurface.WilsonInterval(50, 100);
+        var body = await PublishAsync(Publication("2027-10"));
 
-        Assert.InRange(low, 0.403, 0.405);
-        Assert.InRange(high, 0.595, 0.597);
-    }
-
-    [Fact]
-    public void STAR_At_Zero_Noise_The_Interval_Does_Not_Claim_Certainty()
-    {
-        // ★★ Where the normal approximation breaks and Wilson earns its place: 0 of 200 is not "0 % to 0 %".
-        // A tool that reported no noise in one sample has not proved it never will, and an interval collapsing
-        // to a point is the most overconfident claim the standard could publish.
-        var (low, high) = PublicationSurface.WilsonInterval(0, 200);
-
-        Assert.Equal(0, low);
-        Assert.True(high > 0.01, $"upper bound should admit uncertainty, was {high}");
-    }
-
-    [Fact]
-    public void An_Empty_Sample_Has_No_Interval()
-    {
-        // ★ Null, not (0,1). "We measured nothing" and "it could be anything" are different claims, and the
-        // second one reads as a measurement.
-        Assert.Null(PublicationSurface.WilsonIntervalOrNull(0, 0));
-    }
-
-    [Fact]
-    public async Task STAR_The_Published_Rate_Carries_Its_Interval()
-    {
-        var body = await PublishAsync(Publication("2026-10"));
-
-        var interval = body.GetProperty("noiseRateInterval");
+        var interval = body.GetProperty("falseAlarmsPer1000LinesInterval");
         var low = interval.GetProperty("low").GetDouble();
         var high = interval.GetProperty("high").GetDouble();
-        var rate = body.GetProperty("noiseRate").GetDouble();
+        var figure = body.GetProperty("falseAlarmsPer1000Lines").GetDouble();
 
-        Assert.True(low < rate && rate < high, $"{low} < {rate} < {high}");
-        Assert.Equal("wilson-95", interval.GetProperty("method").GetString());
+        Assert.True(low <= figure && figure <= high, $"{low} <= {figure} <= {high}");
+        Assert.Equal("repository-bootstrap-95", interval.GetProperty("method").GetString());
     }
 
     // ── Stored and served ─────────────────────────────────────────────────────────────────────────
@@ -127,15 +95,15 @@ public sealed class PublishedResultApiTests(RegistryUnconfiguredFixture fx)
         // ★★ The whole reason this endpoint exists: #23-4 has Watchdog render CAI's number at request time.
         // Without a GET there is nothing to render, and the surface could only restate a figure kennel
         // computed itself — the option #23-4 rejects, because that is the artefact that goes stale.
-        await PublishAsync(Publication("2026-11", noise: 440));
+        await PublishAsync(Publication("2027-11", noise: 440));
 
-        var (status, body) = await GetPublishedAsync("2026-11");
+        var (status, body) = await GetPublishedAsync("2027-11");
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal("2026-11", body.GetProperty("period").GetString());
+        Assert.Equal("2027-11", body.GetProperty("period").GetString());
         Assert.Equal(440, body.GetProperty("noise").GetInt32());
-        Assert.True(body.GetProperty("noiseRate").GetDouble() > 0);
-        Assert.True(body.GetProperty("noiseRateInterval").GetProperty("high").GetDouble() > 0);
+        Assert.True(body.GetProperty("falseAlarmsPer1000Lines").GetDouble() > 0);
+        Assert.True(body.GetProperty("falseAlarmsPer1000LinesInterval").GetProperty("high").GetDouble() > 0);
         Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("methodVersion").GetString()));
         Assert.True(body.GetProperty("publishedAt").GetDateTimeOffset() > DateTimeOffset.MinValue);
     }
@@ -177,7 +145,7 @@ public sealed class PublishedResultApiTests(RegistryUnconfiguredFixture fx)
         // ★ Only an accepted result publishes. Storing a refused one would make it fetchable as though it had
         // passed the contract.
         var bad = Publication("2027-02");
-        bad.Remove("locCovered");
+        bad.Remove("repositories");
         await PublishAsync(bad);
 
         var (status, _) = await GetPublishedAsync("2027-02");

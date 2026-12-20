@@ -7,8 +7,7 @@ internal sealed record PublicationInputs(
     PublicationRequest Request,
     List<ClaimClassTally> Claims,
     List<RecencyTally> Recency,
-    List<ClusterTally> ClusterTallies,
-    ClusterAverageSummary ClusterAverages,
+    List<RepositoryUnit> Repositories,
     RollingSummary Rolling,
     RejudgeOutcome? RejudgeOutcome,
     FixRateSummary? Anchor);
@@ -23,86 +22,51 @@ internal static class NoisePublicationPayload
         var request = x.Request;
         var summary = PublicationSurface.Summarise(
             request.Reported, request.Adjudicated, request.Excluded, request.Unrated,
-            request.ValidAndActionable, request.ValidNotActionable, request.Noise,
-            request.Clusters);
+            request.ValidAndActionable, request.ValidNotActionable, request.Noise);
 
-        var judged = request.ValidAndActionable + request.ValidNotActionable + request.Noise;
-        var rate = judged > 0 ? (double?)request.Noise / judged : null;
-
-        // ★★ THE INTERVAL, COMPUTED HERE AND CARRIED WITH THE RATE. #23-4: the number never appears
-        // without its interval and its period — "if the surface cannot carry the qualifiers, it does not
-        // carry the number". Nothing computed one before, so that constraint was unsatisfiable.
-        var interval = PublicationSurface.WilsonIntervalOrNull(request.Noise, judged);
+        // ★★ THE PUBLISHED FIGURE: false alarms per 1,000 production lines, with its interval. No share of
+        // findings publishes: a share moves with the code, and a tool that reports less looks cleaner.
+        var figure = FalseAlarmsPerThousandLines.Compute(x.Repositories);
+        var leaveOneOut = FalseAlarmsPerThousandLines.LeaveOneOutRange(x.Repositories);
 
         return new
         {
             period = request.Period,
 
-            // ★★ THE VERSION IN FORCE FOR THIS PERIOD, not the newest. A period judged under 1.0 publishes
-            // as judged under 1.0 for ever, which is exactly what stops a later change reaching back and
-            // reinterpreting a number somebody disliked.
+            // ★★ THE VERSION IN FORCE FOR THIS PERIOD, not the newest. A period judged under one version publishes
+            // as judged under it for ever, which is what stops a later change reaching back and reinterpreting a
+            // number somebody disliked.
             methodVersion = MethodVersions.InForceFor(request.Period)?.Version ?? MethodVersion,
             methodVersionRationale = MethodVersions.InForceFor(request.Period)?.Rationale,
 
             census = Census(summary.Census),
 
-            // ★ Published as counts as well as a rate. The absolutes are what expose suppression; the
-            // ratio alone hides it.
+            // ★ The judged sample, as counts. The judged-noise share is an intermediate quantity: the estimate
+            // below applies it to every reported finding, and it is not published as a figure.
             validAndActionable = summary.ValidAndActionable,
             validNotActionable = summary.ValidNotActionable,
             noise = summary.Noise,
-            noiseRate = rate,
 
-            // ★★ NEVER the bare rate. A noise rate lives near the ends of the scale, which is where the
-            // normal approximation fails outright — 0 of 200 becomes "0 % to 0 %", certainty from a sample
-            // that proves nothing of the kind. Wilson stays inside [0,1] and stays honest there.
-            noiseRateInterval = Interval(interval),
+            // ★★ THE TWO PUBLISHED FIGURES, side by side: false alarms per 1,000 lines, and recall. Neither is
+            // published without the other: false alarms per 1,000 lines alone rewards silence, and recall is what
+            // makes silence visible.
+            falseAlarmsPer1000Lines = figure.Per1000Lines,
+            falseAlarmsPer1000LinesInterval = new
+            {
+                low = figure.IntervalLow,
+                high = figure.IntervalHigh,
+                method = FalseAlarmsPerThousandLines.IntervalMethod,
+                replicates = FalseAlarmsPerThousandLines.Replicates,
+                seed = FalseAlarmsPerThousandLines.Seed,
+                note = figure.IntervalLow is null
+                    ? "fewer than two repositories, so no interval: any interval drawn from one repository is a "
+                    + "fact about that repository."
+                    : null,
+            },
+            estimatedFalseAlarms = figure.EstimatedFalseAlarms,
+            linesScanned = figure.Lines,
+            lineCounting = LineCounting,
 
-            // ★★ Over VALID findings only. Divided by everything reported it would mix precision in,
-            // and a tool could improve its actionability by producing more noise.
-            actionabilityRate = summary.ActionabilityRate,
-
-            // ★★ THE ABSOLUTES, per 100k LoC. The ratio above hides suppression; these expose it. A tool
-            // that stops reporting improves its rate and cannot improve these.
-            locCovered = request.LocCovered,
-            validPer100kLoc = Per100k(request.ValidAndActionable + request.ValidNotActionable, request.LocCovered),
-            noisePer100kLoc = Per100k(request.Noise, request.LocCovered),
-
-            // ★★ Per class, never only pooled. Two tools' pooled rates are not comparable unless their
-            // output is comparably falsifiable, and the statistical class gets NO rate — "not measurable
-            // under this method" is an honest cell; a blank that reads as clean is not.
-            claimClasses = ClaimClasses(x.Claims, x.ClusterTallies),
-            measurableShare = ClaimSpecificity.MeasurableShare(x.Claims),
-            pooledRateComparable = !ClaimSpecificity.NothingFalsifiable(x.Claims),
-
-            // ★★ The ceiling, APPLIED. It was published here and compared against nothing.
-            exclusionRate = PublicationContract.ExclusionRate(request.Adjudicated, request.Excluded),
-            maxExclusionRate = PublicationContract.MaxExclusionRate,
-
-            // ★★ THE OVERFITTING NUMBER — the most interesting figure the standard produces, and one no
-            // vendor would publish about itself unprompted. Every other number here can be improved by
-            // building a better tool; this one can only be improved by building one that generalises.
-            recency = RecencyBlock(x.Recency),
-
-            // ★★ WHETHER THE JUDGING BEHIND THIS NUMBER REPRODUCES, published with the number. It is the
-            // only figure here that says anything about the instrument rather than about the tool, and a
-            // reader weighing a two-point move needs it more than they need any of the rest.
-            rejudge = RejudgeBlock(x.RejudgeOutcome, request.RejudgeUnavailable),
-
-            // ★★ THE ROLLING FIGURE, with its interval and its SPAN. A single period's interval is wide
-            // enough to hide most movements, so this is the only rate here that can support a claim about a
-            // trend — and a three-period pool quoted as the annual number is the natural failure, because
-            // the two look identical and only `spansTheFullWindow` separates them.
-            twelveMonth = TwelveMonth(x.Rolling),
-
-            // ★★ THE SPOT-CHECK, and the contested tail BESIDE it rather than merged. The contested items
-            // are hard by construction; the spot-check sample is the pipeline's own claim about itself, and
-            // it is the only evidence that the judges agreeing made them right. A combined figure would hide
-            // the disagreement rate on auto-accepted findings — and it is the one that would get quoted.
-            spotCheck = CrowdSlice(request.Period, CrowdReason.SpotCheck),
-            contestedTail = CrowdSlice(request.Period, CrowdReason.Contested),
-
-            // ★ The recall counterpart, beside the precision figure rather than in a side endpoint.
             recall = new
             {
                 estimate = request.RecallEstimate,
@@ -110,12 +74,63 @@ internal static class NoisePublicationPayload
                 note = request.RecallNote,
             },
 
-            // ★ 04 fix #1: the gap backlog IS a recall signal, and it costs a query. Published as a
-            // standing figure so a falling noise rate beside a rising gap count is visible as what it is.
+            // ★ Context, never a figure about the detector: what a reader of this code would have to read.
+            findingsPer1000Lines = FalseAlarmsPerThousandLines.FindingsPer1000Lines(request.Reported, figure.Lines),
+
+            // ★★ Every repository's lines and counts, so the arithmetic can be replayed and no repository can
+            // dominate the figure unseen.
+            repositories = x.Repositories.Select(r => new
+            {
+                repoId = r.RepoId,
+                linesScanned = r.Lines,
+                reported = r.Reported,
+                judged = r.Judged,
+                noise = r.Noise,
+            }),
+
+            // ★★ THE FIGURE WITH EACH REPOSITORY LEFT OUT, and the one that moves it most. The defence against one
+            // repository dominating is to show it, never to drop it: removing a repository for having an extreme
+            // figure is selecting on the outcome.
+            leaveOneOut = new
+            {
+                low = leaveOneOut.Low,
+                high = leaveOneOut.High,
+                mostInfluentialRepository = leaveOneOut.MostInfluentialRepository,
+            },
+
+            // ★★ Over VALID findings only. Divided by everything reported it would mix false alarms in, and a
+            // tool could improve its actionability by producing more of them.
+            actionabilityRate = summary.ActionabilityRate,
+
+            // ★★ Per class, never only pooled, as counts. The statistical class has no false-alarm state:
+            // "not measurable under this method" is a stated cell, and a blank that reads as clean is not.
+            claimClasses = ClaimClasses(x.Claims),
+
+            // ★★ The ceiling, APPLIED.
+            exclusionRate = PublicationContract.ExclusionRate(request.Adjudicated, request.Excluded),
+            maxExclusionRate = PublicationContract.MaxExclusionRate,
+
+            // ★★ Which judged findings fell on code the tool had been developed against, and which on code it had
+            // never seen, as counts.
+            recency = RecencyBlock(x.Recency),
+
+            // ★★ WHETHER THE JUDGING BEHIND THIS NUMBER REPRODUCES, published with the number.
+            rejudge = RejudgeBlock(x.RejudgeOutcome, request.RejudgeUnavailable),
+
+            // ★★ THE ROLLING FIGURE, with its interval and its SPAN. A three-period pool quoted as the annual
+            // number is the natural failure, because the two look identical and only `spansTheFullWindow`
+            // separates them.
+            twelveMonth = TwelveMonth(x.Rolling),
+
+            // ★★ THE SPOT-CHECK, and the contested tail BESIDE it rather than merged.
+            spotCheck = CrowdSlice(request.Period, CrowdReason.SpotCheck),
+            contestedTail = CrowdSlice(request.Period, CrowdReason.Contested),
+
+            // ★ 04 fix #1: the gap backlog IS a recall signal, and it costs a query. Published as a standing
+            // figure so falling false alarms beside a rising gap count are visible as what they are.
             gapsFoundSinceLastPeriod = request.GapsFoundSinceLastPeriod,
 
-            // ★★ The configuration travels WITH the number. #23-1: deviations publish alongside it, and
-            // the publication is the number a reader quotes.
+            // ★★ The configuration travels WITH the number.
             configuration = ConfigurationBlock(request.Configuration),
 
             provenance = new
@@ -126,37 +141,22 @@ internal static class NoisePublicationPayload
                 gitMiningVerified = request.GitMiningVerified,
             },
 
-            clusters = summary.Clusters,
-
-            // ★★ THE SAME RATE, TWICE. 02 §5 requires both so no repository can dominate the number
-            // unseen — and the defence cannot be to drop the outlier, because excluding a repository for
-            // having an extreme rate is selecting on the outcome.
-            clusterAverages = ClusterAveragesBlock(x.ClusterAverages),
-
-            intraClusterCorrelation = PublicationSurface.DefaultIntraClusterCorrelation,
-            minimumDetectableDifference = summary.MinimumDetectableDifference,
-
-            // ★★ And the threshold is APPLIED, not merely published: a move smaller than it is
-            // neither an improvement nor a regression.
-            distinguishableFromPrevious = request.PreviousRate is { } previous && rate is { } current
-                && PublicationSurface.Distinguishable(current, previous, summary.MinimumDetectableDifference),
-
             // ★★ Beside the judged numbers, not in a side endpoint. It is the only figure here that
             // no amount of shared bias among raters can move.
             fixRate = FixRateBlock(x.Anchor, request.FixRateUnavailable),
 
             fixRateNote =
-                "An anchor, not a complement — never one minus the noise rate. Valid findings go "
-              + "unfixed for want of time, and worthless ones are 'fixed' by a refactor that touched "
-              + "the line. Read side by side; a sharp disagreement means one of them is wrong.",
-
-            mddNote =
-                "Findings are not independent observations — they cluster by repository, so power is "
-              + "computed from the repository count with a design effect, not from the finding count. "
-              + "Treating 2,000 correlated findings as 2,000 observations is how a two-point move gets "
-              + "published as progress when it is a statement about which repositories were drawn.",
+                "An anchor beside the false alarms, never derived from them. Valid findings go unfixed for want of time, "
+              + "and worthless ones are 'fixed' by a refactor that touched the line. Read side by side; a sharp "
+              + "disagreement means one of them is wrong.",
         };
     }
+
+    /// <summary>What a line is, as every publication states it.</summary>
+    internal const string LineCounting =
+        "production lines: lines of the repository's production code, at the measured revision, that are neither "
+      + "blank nor only a comment, as spec/production-code.md defines them. Each repository counts once, and a "
+      + "repository with no finding still counts.";
 
     private static object Census(CensusCheck census) => new
     {
@@ -172,26 +172,18 @@ internal static class NoisePublicationPayload
             ? new { low = (double?)ci.Low, high = (double?)ci.High, method = "wilson-95" }
             : new { low = (double?)null, high = (double?)null, method = "wilson-95" };
 
-    private static object ClaimClasses(List<ClaimClassTally> claims, List<ClusterTally> clusterTallies) =>
+    private static object ClaimClasses(List<ClaimClassTally> claims) =>
         claims.Select(c => new
         {
             claimClass = ClaimSpecificity.Wire(c.Class),
             describes = ClaimSpecificity.Describes(c.Class),
             judged = c.Judged,
             noise = c.Noise,
-            noiseRate = c.NoiseRate,
-
-            // ★★ THE MACRO PER CLASS. A pooled rate across claim classes is a category error the
-            // method already refuses; a pooled macro across them is the same error one level up, so
-            // the pointwise average must be readable without the structural findings moving it.
-            macroRate = ClusterAverages
-                .ComputeFor(clusterTallies, ClaimSpecificity.Wire(c.Class)).MacroRate,
-
             measurable = c.Measurable,
             notMeasurableReason = c.Measurable
                 ? null
-                : "a statistical claim has no false-positive state, so a rate over it would measure "
-                + "the raters' opinions rather than the tool.",
+                : "a statistical claim has no false-alarm state, so a count of them would measure the raters' "
+                + "opinions rather than the tool.",
         });
 
     private static object RecencyBlock(List<RecencyTally> recency) => new
@@ -204,13 +196,9 @@ internal static class NoisePublicationPayload
             means = Noise.RecencyStrata.Means(t.Stratum),
             judged = t.Judged,
             noise = t.Noise,
-            noiseRate = t.NoiseRate,
         }),
-        overfittingGapPoints = Noise.RecencyStrata.OverfittingGap(recency),
-        gapIsNotable = Noise.RecencyStrata.GapIsNotable(Noise.RecencyStrata.OverfittingGap(recency)),
-        // ★★ HOW BIG THE PRISTINE SLICE IS. The overfitting gap is computed against the
-        // never-trained stratum, which IS this slice — so its size is what tells a reader whether the
-        // gap rests on three repositories or thirty.
+        // ★★ HOW BIG THE PRISTINE SLICE IS: what tells a reader whether the never-trained counts rest on three
+        // repositories or thirty.
         reservedRepositories = CorpusManifest.Load().Candidates.Count(c => c.Reserved),
         reservedNote = "The reserved repositories are never used for development by any participant, "
                      + "and are in every draw. Declaring one as trained is refused — without a "
@@ -219,13 +207,12 @@ internal static class NoisePublicationPayload
         // ★ A missing gap and a gap of zero are OPPOSITE claims and look identical when one of
         // them is a blank, so the absence is stated rather than left as null.
         note = recency.Count == 0
-            ? "no recency strata declared: this run says nothing about whether its rate describes "
+            ? "no recency strata declared: this run says nothing about whether its figures describe "
             + "the instrument or the vendor's familiarity with the sample."
             : Noise.RecencyStrata.HasPristineSlice(recency)
                 ? null
-                : "no pristine slice in this holdout, so the overfitting gap cannot be computed. "
-                + "Without a never-trained endpoint the decay curve measures nothing, and "
-                + "'one cycle of cooling off is enough' stays an assertion.",
+                : "no pristine slice in this holdout. Without a never-trained endpoint the decay curve "
+                + "measures nothing, and 'one cycle of cooling off is enough' stays an assertion.",
     };
 
     private static object RejudgeBlock(RejudgeOutcome? rejudgeOutcome, string? rejudgeUnavailable) =>
@@ -262,12 +249,12 @@ internal static class NoisePublicationPayload
         spansTheFullWindow = rolling.SpansTheFullWindow,
         firstPeriod = rolling.FirstPeriod,
         lastPeriod = rolling.LastPeriod,
-        judged = rolling.Judged,
-        noise = rolling.Noise,
-        rate = rolling.Rate,
+        linesScanned = rolling.Lines,
+        estimatedFalseAlarms = rolling.EstimatedFalseAlarms,
+        falseAlarmsPer1000Lines = rolling.Per1000Lines,
         intervalLow = rolling.IntervalLow,
         intervalHigh = rolling.IntervalHigh,
-        intervalMethod = "wilson-95",
+        intervalMethod = FalseAlarmsPerThousandLines.IntervalMethod,
         note = rolling.Note,
     };
 
@@ -283,27 +270,6 @@ internal static class NoisePublicationPayload
                 ruleId = t.RuleId, shipped = t.Shipped, used = t.Used,
             }),
         } : null;
-
-    private static object ClusterAveragesBlock(ClusterAverageSummary clusterAverages) => new
-    {
-        micro = clusterAverages.MicroRate,
-        macro = clusterAverages.MacroRate,
-        leaveOneOutLow = clusterAverages.LeaveOneOutLow,
-        leaveOneOutHigh = clusterAverages.LeaveOneOutHigh,
-
-        // ★ Named: "the range is wide" without saying which repository did it is a fact nobody
-        // can act on.
-        mostInfluentialCluster = clusterAverages.MostInfluentialCluster,
-
-        clustersWithARate = clusterAverages.ClustersWithARate,
-        clustersWithNothingJudged = clusterAverages.ClustersWithNothingJudged,
-
-        // ★★ Flagged rather than left as arithmetic: publishing two numbers and expecting the
-        // reader to subtract them is how the second one gets ignored.
-        averagesDiverge = clusterAverages.AveragesDiverge,
-        notableDivergence = ClusterAverages.NotableDivergence,
-        note = clusterAverages.Note,
-    };
 
     private static object FixRateBlock(FixRateSummary? anchor, string? fixRateUnavailable) =>
         anchor is null
@@ -332,13 +298,9 @@ internal static class NoisePublicationPayload
 
                 // ★★ Promoted with it: a finding the crowd called noise that the maintainer then
                 // fixed is evidence the crowd was wrong, from a source independent of every rater.
-                // In a side endpoint it is a curiosity; here it is a check on the rate above it.
+                // In a side endpoint it is a curiosity; here it is a check on the false alarms above it.
                 calledNoiseThenFixed = anchor.CalledNoiseThenFixed.ToArray(),
             };
-
-    /// <summary>A count per 100k LoC, or null without a denominator.</summary>
-    private static double? Per100k(int count, long? loc) =>
-        loc is > 0 ? count * 100_000d / loc.Value : null;
 
     /// <summary>
     /// One crowd slice for a period, as the publication carries it.

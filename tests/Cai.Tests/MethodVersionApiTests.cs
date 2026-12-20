@@ -163,8 +163,8 @@ public sealed class MethodVersionApiTests(RegistryUnconfiguredFixture fx)
         ["validAndActionable"] = 900,
         ["validNotActionable"] = 560,
         ["noise"] = 440,
-        ["clusters"] = 14,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(2000),
+        ["clusterTallies"] = PublicationFixture.Tallies(1900, 440),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged = 1900, noise = 440 } },
@@ -199,16 +199,25 @@ public sealed class MethodVersionApiTests(RegistryUnconfiguredFixture fx)
     [Fact]
     public async Task STAR_The_Publication_Reports_The_Version_In_Force_For_ITS_Period()
     {
-        // ★★ Not the newest version. A period judged under 1.0 publishes as judged under 1.0 for ever, which is
-        // what makes a later change unable to reach back and reinterpret it.
+        // ★★ Not the newest version. A period publishes under the version in force for it, for ever, which is what
+        // makes a later change unable to reach back and reinterpret it.
         using var client = fx.Client();
-        var response = await client.PostAsJsonAsync("/api/noise/publication", Publication("2026-09"), Ct);
+        var response = await client.PostAsJsonAsync("/api/noise/publication", Publication("2026-12"), Ct);
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("2026-09", body.GetProperty("period").GetString());
+        Assert.Equal("2026-12", body.GetProperty("period").GetString());
         Assert.Equal(
-            MethodVersions.InForceFor("2026-09", MethodVersions.History)!.Version,
+            MethodVersions.InForceFor("2026-12", MethodVersions.History)!.Version,
             body.GetProperty("methodVersion").GetString());
+        Assert.Equal("noise-2.0", body.GetProperty("methodVersion").GetString());
+    }
+
+    [Fact]
+    public void STAR_The_First_Draw_Stays_Governed_By_The_First_Version()
+    {
+        // ★★ noise-2.0 was announced after the 2026-09 draw, so it cannot reach back to it.
+        Assert.Equal("noise-1.0-draft", MethodVersions.InForceFor("2026-09", MethodVersions.History)!.Version);
+        Assert.Equal("noise-2.0", MethodVersions.InForceFor("2026-12", MethodVersions.History)!.Version);
     }
 }

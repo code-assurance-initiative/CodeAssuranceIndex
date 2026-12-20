@@ -21,7 +21,13 @@ namespace Cai.Tests;
 /// </remarks>
 public sealed class RollingFigureTests
 {
-    private static PeriodTally P(string period, int judged, int noise) => new(period, judged, noise);
+    /// <summary>A period of two repositories of 500 lines each, every reported finding judged: the figure per 1,000
+    /// lines is then the period's noise count per 1,000 lines.</summary>
+    private static PeriodTally P(string period, int judged, int noise) => new(period,
+    [
+        new RepositoryUnit("a", 500, judged / 2, judged / 2, noise / 2),
+        new RepositoryUnit("b", 500, judged - (judged / 2), judged - (judged / 2), noise - (noise / 2)),
+    ]);
 
     [Fact]
     public void STAR_Twelve_Periods_Pool_Into_One_Rate_With_Its_Interval()
@@ -33,12 +39,12 @@ public sealed class RollingFigureTests
         var rolling = RollingFigure.Compute(tallies, throughPeriod: "2026-12");
 
         Assert.Equal(12, rolling.Periods);
-        Assert.Equal(12_000, rolling.Judged);
-        Assert.Equal(0.2, rolling.Rate!.Value, 6);
+        Assert.Equal(12_000, rolling.Lines);
+        Assert.Equal(200, rolling.Per1000Lines!.Value, 6);
 
-        // ★ Over 12,000 observations the interval is tight — which is the entire reason for pooling.
+        // ★ The interval publishes with it and contains it.
         Assert.NotNull(rolling.IntervalLow);
-        Assert.True(rolling.IntervalHigh! - rolling.IntervalLow! < 0.02);
+        Assert.InRange(rolling.Per1000Lines!.Value, rolling.IntervalLow!.Value, rolling.IntervalHigh!.Value);
         Assert.True(rolling.SpansTheFullWindow);
     }
 
@@ -54,7 +60,7 @@ public sealed class RollingFigureTests
 
         Assert.Equal(3, rolling.Periods);
         Assert.False(rolling.SpansTheFullWindow);
-        Assert.NotNull(rolling.Rate);
+        Assert.NotNull(rolling.Per1000Lines);
         Assert.Contains("3 of 12", rolling.Note!, StringComparison.Ordinal);
     }
 
@@ -71,7 +77,7 @@ public sealed class RollingFigureTests
         var rolling = RollingFigure.Compute(tallies, throughPeriod: "2026-12");
 
         Assert.Equal(12, rolling.Periods);
-        Assert.Equal(0.1, rolling.Rate!.Value, 6);   // the recent twelve only
+        Assert.Equal(100, rolling.Per1000Lines!.Value, 6);   // the recent twelve only
         Assert.Equal("2026-01", rolling.FirstPeriod);
         Assert.Equal("2026-12", rolling.LastPeriod);
     }
@@ -86,7 +92,7 @@ public sealed class RollingFigureTests
             throughPeriod: "2026-12");
 
         Assert.Equal(2, rolling.Periods);
-        Assert.Equal(0.1, rolling.Rate!.Value, 6);
+        Assert.Equal(100, rolling.Per1000Lines!.Value, 6);
     }
 
     [Fact]
@@ -95,7 +101,7 @@ public sealed class RollingFigureTests
         var rolling = RollingFigure.Compute([], throughPeriod: "2026-12");
 
         Assert.Equal(0, rolling.Periods);
-        Assert.Null(rolling.Rate);
+        Assert.Null(rolling.Per1000Lines);
         Assert.Null(rolling.IntervalLow);
         Assert.NotNull(rolling.Note);
     }
@@ -112,7 +118,7 @@ public sealed class RollingFigureTests
         Assert.Equal(1, rolling.Periods);
 
         // ★ And it is the LATEST row that counts — a correction supersedes, it does not average.
-        Assert.Equal(0.1, rolling.Rate!.Value, 6);
+        Assert.Equal(100, rolling.Per1000Lines!.Value, 6);
     }
 
     [Fact]
@@ -135,7 +141,7 @@ public sealed class RollingFigureTests
 
         Assert.Equal(4, rolling.Periods);              // 2026-03, -06, -09, -12
         Assert.Equal("2026-03", rolling.FirstPeriod);
-        Assert.Equal(0.1, rolling.Rate!.Value, 6);     // the 2026 quarters only
+        Assert.Equal(100, rolling.Per1000Lines!.Value, 6);     // the 2026 quarters only
         Assert.False(rolling.SpansTheFullWindow);
     }
 
@@ -192,8 +198,8 @@ public sealed class RollingAndSpotCheckPublicationTests(RegistryUnconfiguredFixt
         ["validAndActionable"] = judged - noise - 100,
         ["validNotActionable"] = 100,
         ["noise"] = noise,
-        ["clusters"] = 10,
-        ["locCovered"] = 4_200_000L,
+        ["repositories"] = PublicationFixture.Repositories(judged + 200),
+        ["clusterTallies"] = PublicationFixture.Tallies(judged, noise),
         ["recallEstimate"] = 0.62,
         ["recallMethod"] = "pooled-union",
         ["claimClasses"] = new object[] { new { claimClass = "pointwise", judged, noise } },
@@ -231,20 +237,24 @@ public sealed class RollingAndSpotCheckPublicationTests(RegistryUnconfiguredFixt
     {
         // ★★ THE WHOLE VALUE OF THE FIGURE, demonstrated: two periods pooled have a narrower interval than
         // either alone, and the rolling rate sits between the two rates rather than replacing them.
-        var first = await PublishAsync(Run("2033-03", judged: 1000, noise: 100));   // 10 %
-        var second = await PublishAsync(Run("2033-04", judged: 1000, noise: 300));  // 30 %
+        var first = await PublishAsync(Run("2033-03", judged: 1000, noise: 100));
+        var second = await PublishAsync(Run("2033-04", judged: 1000, noise: 300));
 
         var rolling = second.GetProperty("twelveMonth");
         Assert.Equal(2, rolling.GetProperty("periods").GetInt32());
-        Assert.Equal(2000, rolling.GetProperty("judged").GetInt32());
-        Assert.Equal(0.2, rolling.GetProperty("rate").GetDouble(), 6);
+        Assert.Equal(4 * PublicationFixture.LinesEach, rolling.GetProperty("linesScanned").GetInt64());
+
+        // 1,200 reported each: 120 and 360 estimated false alarms, over both periods' lines.
+        var pooled = rolling.GetProperty("falseAlarmsPer1000Lines").GetDouble();
+        Assert.Equal(480d * 1000 / (4 * PublicationFixture.LinesEach), pooled, 9);
         Assert.Equal("2033-03", rolling.GetProperty("firstPeriod").GetString());
 
-        var pooledWidth = rolling.GetProperty("intervalHigh").GetDouble()
-                        - rolling.GetProperty("intervalLow").GetDouble();
-        var singleWidth = first.GetProperty("noiseRateInterval").GetProperty("high").GetDouble()
-                        - first.GetProperty("noiseRateInterval").GetProperty("low").GetDouble();
-        Assert.True(pooledWidth < singleWidth, $"pooled {pooledWidth} should be tighter than {singleWidth}");
+        // ★ It sits between the two periods' figures rather than replacing them.
+        var a = first.GetProperty("falseAlarmsPer1000Lines").GetDouble();
+        var b = second.GetProperty("falseAlarmsPer1000Lines").GetDouble();
+        Assert.InRange(pooled, Math.Min(a, b), Math.Max(a, b));
+        Assert.InRange(pooled, rolling.GetProperty("intervalLow").GetDouble(),
+            rolling.GetProperty("intervalHigh").GetDouble());
     }
 
     [Fact]
@@ -255,7 +265,8 @@ public sealed class RollingAndSpotCheckPublicationTests(RegistryUnconfiguredFixt
         // ever after.
         var body = await PublishAsync(Run("2035-06", judged: 500, noise: 250));
 
-        Assert.Equal(500, body.GetProperty("twelveMonth").GetProperty("judged").GetInt32());
+        Assert.Equal(2 * PublicationFixture.LinesEach,
+            body.GetProperty("twelveMonth").GetProperty("linesScanned").GetInt64());
     }
 
     [Fact]

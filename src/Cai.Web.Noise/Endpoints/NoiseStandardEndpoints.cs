@@ -22,7 +22,7 @@ public static class NoiseStandardEndpoints
     /// The method version. ★ Versioned because it WILL change, and a standard that changes silently is
     /// worse than none — a number published against v1 must stay readable when v2 exists.
     /// </summary>
-    public const string MethodVersion = "noise-1.0-draft";
+    public const string MethodVersion = "noise-2.0";
 
     /// <summary>
     /// ★ Combined exclusions above this VOID a run.
@@ -71,11 +71,10 @@ public static class NoiseStandardEndpoints
     /// <summary>
     /// A run being published.
     /// </summary>
-    /// <param name="Clusters">
-    /// ★★ Repositories, not findings. Required, because computing power from the finding count treats
-    /// correlated findings as independent observations and understates the detectable difference.
+    /// <param name="Repositories">
+    /// ★★ Every repository the run measured, with its production lines and what the tool reported on it. Required:
+    /// the published figure is false alarms per 1,000 production lines, and its interval resamples repositories.
     /// </param>
-    /// <param name="PreviousRate">The last published rate, when there is one to compare against.</param>
     /// <param name="FixRateUnavailable">
     /// ★ Why the anchor is missing, when it is. A first cycle genuinely has no window yet, and refusing
     /// that outright would push everyone towards inventing observations — so the reason publishes, and the
@@ -86,13 +85,12 @@ public static class NoiseStandardEndpoints
         // ★★ The period the number measures. Required — see PublicationContract.
         string? Period,
         int ValidAndActionable, int ValidNotActionable, int Noise,
-        int Clusters, double? PreviousRate,
         int? FixRateWindowDays,
         IReadOnlyList<FixObservationEntry>? FixRateObservations,
         string? FixRateUnavailable,
         // ★★ The fields /api/noise/method has always listed as requiredWithEveryRate, and which this record
         // had nowhere to put — so the contract was published and unenforceable. See PublicationContract.
-        long? LocCovered = null,
+        IReadOnlyList<RepositoryLinesEntry>? Repositories = null,
         double? RecallEstimate = null,
         string? RecallMethod = null,
         string? RecallNote = null,
@@ -113,6 +111,15 @@ public static class NoiseStandardEndpoints
         // number the standard exists to replace. Optional and LAST, because inserting a required parameter in
         // the middle of a positional record silently reorders every caller that passes them by position.
         string? RejudgeUnavailable = null);
+
+    /// <summary>One measured repository, as it arrives on the wire.</summary>
+    /// <param name="RepoId">The repository, as the holdout names it.</param>
+    /// <param name="LinesScanned">
+    /// Its production lines at the measured revision: lines of production code that are neither blank nor only a
+    /// comment (spec/production-code.md, "Production lines"). A repository with no finding still counts.
+    /// </param>
+    /// <param name="Reported">Every finding the tool reported on it, judged or not.</param>
+    public sealed record RepositoryLinesEntry(string? RepoId, long? LinesScanned, int? Reported);
 
     /// <summary>One claim class's share of the run, as it arrives on the wire.</summary>
     public sealed record ClaimClassEntry(string? ClaimClass, int Judged, int Noise);

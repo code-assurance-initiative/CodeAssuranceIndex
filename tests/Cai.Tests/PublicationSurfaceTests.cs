@@ -87,66 +87,15 @@ public sealed class PublicationSurfaceTests
             || n.Contains("TotalNoise", StringComparison.OrdinalIgnoreCase));
     }
 
-    // ── The minimum detectable difference ─────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// ★★ FINDINGS ARE NOT INDEPENDENT OBSERVATIONS. They cluster by repository: one repository with an
-    /// unusual convention contributes hundreds of correlated findings, so computing power from the finding
-    /// count treats 2,000 correlated observations as 2,000 independent ones and understates the detectable
-    /// difference several-fold. The cluster count is required, and there is no overload without it.
-    /// </summary>
-    [Fact]
-    public void STAR_clustering_makes_the_detectable_difference_larger_not_smaller()
-    {
-        var clustered = PublicationSurface.MinimumDetectableDifference(0.22, findings: 2000, clusters: 12);
-        var asIfIndependent = PublicationSurface.MinimumDetectableDifference(0.22, findings: 2000, clusters: 2000);
-
-        Assert.True(clustered > asIfIndependent,
-            "clustering was ignored — 2,000 correlated findings are not 2,000 observations");
-    }
-
-    [Fact]
-    public void More_repositories_make_a_smaller_difference_detectable()
-    {
-        var twelve = PublicationSurface.MinimumDetectableDifference(0.22, findings: 2000, clusters: 12);
-        var forty = PublicationSurface.MinimumDetectableDifference(0.22, findings: 2000, clusters: 40);
-
-        Assert.True(forty < twelve);
-    }
-
-    /// <summary>
-    /// ★★ AND THE ANSWER IS USED. Two rates closer together than the detectable difference are reported
-    /// as indistinguishable — not as an improvement, not as a regression, and not with a hedge in prose
-    /// while the number is quoted as progress.
-    /// </summary>
-    [Fact]
-    public void STAR_a_difference_below_the_threshold_is_not_an_improvement()
-    {
-        var mdd = PublicationSurface.MinimumDetectableDifference(0.22, findings: 2000, clusters: 12);
-
-        Assert.True(mdd > 0.02, $"a 2-point move should not be detectable at 12 repositories (mdd={mdd:F3})");
-        Assert.False(PublicationSurface.Distinguishable(0.22, 0.20, mdd));
-        Assert.True(PublicationSurface.Distinguishable(0.22, 0.02, mdd));
-    }
-
-    [Fact]
-    public void A_single_cluster_admits_no_detectable_difference_at_all()
-    {
-        Assert.Null(PublicationSurface.MinimumDetectableDifference(0.22, findings: 500, clusters: 1));
-    }
-
     /// <summary>★ Everything a reader needs travels in one object, so none of it can be dropped in transit.</summary>
     [Fact]
-    public void The_summary_carries_the_census_the_actionability_and_the_threshold()
+    public void The_summary_carries_the_census_and_the_actionability()
     {
         var summary = PublicationSurface.Summarise(
             reported: 100, adjudicated: 80, excluded: 5, unrated: 15,
-            validAndActionable: 30, validNotActionable: 20, noise: 30,
-            clusters: 12);
+            validAndActionable: 30, validNotActionable: 20, noise: 30);
 
         Assert.True(summary.Census.Balances);
         Assert.Equal(0.6, summary.ActionabilityRate!.Value, 3);
-        Assert.NotNull(summary.MinimumDetectableDifference);
-        Assert.Equal(12, summary.Clusters);
     }
 }
