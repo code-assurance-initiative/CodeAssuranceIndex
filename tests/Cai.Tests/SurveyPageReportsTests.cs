@@ -204,6 +204,54 @@ public sealed class SurveyPageReportsTests
     }
 
     /// <summary>
+    /// ★★ ONLY THE LATEST READING'S PRODUCER IS BEHIND THE NUMBER. When the current producer's newest delivery carries
+    /// no report, an older producer's report stays reachable and dated, but its card does not claim the score
+    /// (kennel.canine.dev, 18 December 2026: 53.8 by cca.canine.dev, "Measured by Watchdog ... behind this score").
+    /// </summary>
+    [Fact]
+    public void An_older_producers_card_is_dated_by_its_report_and_does_not_claim_the_score()
+    {
+        var cards = Cards(Record(
+            Delivery(Watchdog, "2026-09-20T10:00:00Z", Report(WatchdogReport, "watchdog")),
+            Delivery("cca.example.org", "2026-10-01T10:00:00Z")));
+
+        Assert.Contains(cards, c => c.Href == WatchdogReport && c.Note.Contains("20 September 2026", StringComparison.Ordinal));
+        var older = Assert.Single(cards, c => c.Label == "Measured by Watchdog");
+        Assert.Equal("The engine that produced the evidence behind the 20 September 2026 measurement", older.Note);
+        Assert.DoesNotContain(cards, c => c.Note.Contains("this score", StringComparison.Ordinal));
+    }
+
+    /// <summary>★ With two producers' reports, the latest reading's producer is behind the score and leads.</summary>
+    [Fact]
+    public void The_latest_readings_producer_is_behind_the_score_and_leads_the_producer_cards()
+    {
+        var cards = Cards(Record(
+            Delivery(Watchdog, "2026-09-20T10:00:00Z", Report(WatchdogReport, "watchdog")),
+            Delivery("cca.example.org", "2026-10-01T10:00:00Z", Report("https://assert.example.org/r/1", "assert"))));
+
+        var producerCards = cards.Where(c => c.Label.StartsWith("Measured by ", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["Measured by Example Analyzer", "Measured by Watchdog"], producerCards.Select(c => c.Label));
+        Assert.Equal("The engine that produced the evidence behind this score", producerCards[0].Note);
+        Assert.Equal("The engine that produced the evidence behind the 20 September 2026 measurement", producerCards[1].Note);
+    }
+
+    /// <summary>
+    /// ★★ THE ENGINE MEASURES, THE PRODUCT WRITES THE REPORT (decision 0003, amendment 1). The public corpus is
+    /// produced through the engine directly (decision 0007), and the report a reader opens is written by Assert,
+    /// on Assert's host. The published listing lets the engine name that system.
+    /// </summary>
+    [Fact]
+    public void The_published_listing_lets_the_engine_name_the_report_assert_writes()
+    {
+        var system = ProducerListing.Published.Resolve(
+            "cca.canine.dev",
+            Report("https://assert.canine.dev/api/oss/CanineCC/kennel.canine.dev/report?run=b074fcc4", "assert"));
+
+        Assert.NotNull(system);
+        Assert.Equal("Assert", system.Name);
+    }
+
+    /// <summary>
     /// ★★ NEUTRALITY HOLDS WITH REPORTS. Two listed producers sending one report each publish the same cards,
     /// differing only in the names, the links and the marks, which are the listing's.
     /// </summary>

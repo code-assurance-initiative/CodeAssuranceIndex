@@ -310,6 +310,10 @@ public static class SurveyPageBuilder
     /// may each write a report, and a second engine may measure the same code. The page's number is the latest
     /// reading; a reader who wants another engine's findings can still reach them, dated so the two are not
     /// mistaken for one measurement. A producer whose newest delivery carries no report has withdrawn it.</para>
+    /// <para>★★ ONLY THE LATEST READING'S PRODUCER IS "BEHIND THIS SCORE". Another producer's card is dated by its own
+    /// report. Until 2026-12-18 every card said "behind this score", so when the current producer's newest delivery
+    /// carried no report, a retired engine's older report was left naming itself as the engine behind a number it did
+    /// not produce (kennel.canine.dev: 53.8 by cca.canine.dev, "Measured by Watchdog").</para>
     /// <para>★★ THE WORDS AND THE MARK ARE THE LISTING'S. The delivery contributes a signed URL and a system id;
     /// <see cref="ProducerListing.Resolve"/> decides whether the producer may name that system and whether the
     /// URL lives where the system does. Anything it refuses is simply not linked.</para>
@@ -327,6 +331,7 @@ public static class SurveyPageBuilder
 
         var reports = new List<object>();
         var measuredBy = new List<object>();
+
         foreach (var delivery in newestPerProducer)
         {
             var shown = (delivery.Reports ?? [])
@@ -345,18 +350,32 @@ public static class SurveyPageBuilder
                 note = $"Every finding behind the {MeasuredOn(delivery)} measurement, as {x.System.Name} published it",
                 href = x.Report.Url,
             }));
-            measuredBy.Add(new
-            {
-                icon = producer.Mark,
-                label = $"Measured by {producer.Name}",
-                note = producer.Retired is { } retired
-                    ? $"The engine that produced the evidence behind this score, a producer retired on {retired}; the record stays as it was signed"
-                    : "The engine that produced the evidence behind this score",
-                href = producer.Homepage,
-            });
+
+            // Only the latest reading's producer produced the evidence behind the page's number; another producer's
+            // card stands beside its own dated report and says so.
+            var behindTheNumber = string.Equals(delivery.Producer.Name, record.Latest.Producer.Name, StringComparison.Ordinal);
+            measuredBy.Add(MeasuredBy(producer, behind: behindTheNumber ? null : MeasuredOn(delivery)));
         }
 
         return reports.Concat(measuredBy);
+    }
+
+    /// <summary>A "Measured by" card: behind this score when <paramref name="behind"/> is null, else behind that
+    /// day's measurement only.</summary>
+    private static object MeasuredBy(ListedProducer producer, string? behind)
+    {
+        var evidence = behind is null
+            ? "The engine that produced the evidence behind this score"
+            : $"The engine that produced the evidence behind the {behind} measurement";
+        return new
+        {
+            icon = producer.Mark,
+            label = $"Measured by {producer.Name}",
+            note = producer.Retired is { } retired
+                ? $"{evidence}, a producer retired on {retired}; the record stays as it was signed"
+                : evidence,
+            href = producer.Homepage,
+        };
     }
 
     /// <summary>The forge address a subject can be read back at, or null when there is none to link.</summary>
