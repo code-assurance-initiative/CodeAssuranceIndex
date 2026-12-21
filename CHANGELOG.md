@@ -24,6 +24,23 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **Code-quality dimensions fold as items of the code-health lens** ([decision 0035](docs/decisions/0035-code-quality-dimensions-fold-as-items.md)):
+  a lens whose catalog entry declares `foldsDimensionsAsItems: true` folds each scored dimension as its own item of the
+  worst-first fold, at `10 × score × coverage`, instead of averaging it into a category first
+  ([cai-scoring.md](docs/spec/cai-scoring.md) §2.3, §3, §4.1, §6). The reference scorer (`Cai.Scoring`) implements it:
+  `CatalogLens.FoldsDimensionsAsItems`; a catalog that files a category in such a lens is refused; a bundle may state no
+  category for such a dimension or one of its own lens, and one of another lens is refused; the headline's coherence cap
+  reads each item. No published rubric version declares the field, so no published score moves; the fold changes from
+  the next rubric version, in which `codeHealth` declares it (D1, D2, D3, D4, D17, D18). Package: `Cai.Scoring` and
+  `Cai.Delivery` `0.2.0-ws-m`.
+- **The incidental-frontend rule of R4 applies to the other frontend dimensions** ([decision 0036](docs/decisions/0036-incidental-frontend-applies-to-all-frontend-dimensions.md)):
+  [production-code.md](docs/spec/production-code.md) defines *incidental frontend* once (JavaScript, TypeScript and HTML
+  pages under 15 % of the production lines); R1, R2, R3, R7 and R10 are not measured then; R4 refers to it and keeps its
+  tested-elsewhere condition. Takes effect with the next rubric version.
+- **In a language where a file is a module, D26's parts are modules** ([decision 0034](docs/decisions/0034-d26-parts-are-modules-where-a-file-is-a-module.md)):
+  in Rust, D26's root and parts of one project are read by module path. Takes effect with the next rubric version.
+- **AX4 is not measured when the codebase names no layer and declares no rule** ([decision 0033](docs/decisions/0033-ax4-is-not-measured-without-layers-or-rules.md)).
+  Takes effect with the next rubric version.
 - **The Noise Standard publishes false alarms per 1,000 lines and recall** ([decision 0031](docs/decisions/0031-the-noise-standard-publishes-false-alarms-per-thousand-lines-and-recall.md)):
   method `noise-2.0`, from period 2026-12. A publication lists every measured repository with its production lines and reported findings,
   and publishes `falseAlarmsPer1000Lines` with a repository bootstrap interval, beside recall. The noise rate, the per-100k absolutes, the

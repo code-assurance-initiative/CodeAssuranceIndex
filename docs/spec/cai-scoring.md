@@ -28,7 +28,8 @@ A fold takes two documents and nothing else:
 
 **`score`** is 0–10. **`confidence`** and **`coverage`** are 0–1 and mean different things:
 
-- **Confidence 0 means not measured.** A contributor with confidence 0 carries no weight in its category. A producer
+- **Confidence 0 means not measured.** A contributor with confidence 0 carries no weight in its category, and a
+  dimension folded as an item (§2.3) gives no item. A producer
   that did not measure a dimension should leave it out of the bundle; it must never send it as `score: 0`, which reads
   as a measured failure.
 - **Coverage 0 means measured, and nothing reached.** The effective score is `score × coverage`, so coverage 0 is a
@@ -40,7 +41,7 @@ A meta-dimension with `score` absent (null) is not measured and contributes noth
 
 | Field | Meaning |
 |---|---|
-| `lenses[]` | `{key, label, group?}` — the ten lenses, and optionally the quality-bar group each follows (§6). |
+| `lenses[]` | `{key, label, group?, foldsDimensionsAsItems?}` — the ten lenses, optionally the quality-bar group each follows (§6), and whether the lens folds its dimensions as items rather than through categories (§2.3). |
 | `dimensions[]` | Every contributor the rubric defines: `{id, lens, family, category?, evaluator, advisory?, …}`. `family` is `dimension` or `meta`. |
 | `scoring` | The score-moving constants (§4–§6). Absent ⇒ the defaults listed with each rule below. |
 | `rejectUnknownContributors` | `true` ⇒ the catalog is **closed** (§2.2). |
@@ -129,11 +130,31 @@ refused when the bundle carries:
 
 A catalog that is not closed folds unknown contributors under the category or lens the bundle states.
 
-### 2.3 Categories
+### 2.3 Categories, and dimensions folded as items
 
-Each dimension folds into a **category**. When the catalog assigns one, that assignment governs; a bundle that states
-a different one is refused. When the catalog assigns none, the bundle's must be present. Each category belongs to one
-lens:
+A dimension reaches its lens in one of two ways: through a **category** (§3), or on its own as an **item** of the lens
+(§4.1). Which one is the rubric's decision, made per lens: a lens whose catalog entry declares
+`foldsDimensionsAsItems: true` folds every one of its dimensions as an item; every other lens folds its dimensions
+through categories. A catalog that does not declare the field for a lens folds that lens through categories, as every
+rubric version published before the field was computed. From the first rubric version that applies
+[decision 0035](../decisions/0035-code-quality-dimensions-fold-as-items.md), `codeHealth` declares it.
+
+**The lens a dimension folds into** is the catalog's `lens` for a dimension the catalog defines with `family:
+dimension`. For a dimension it does not define (only possible under a catalog that is not closed, §2.2), it is the lens of
+the category the bundle states, from the table below.
+
+**A dimension of a lens that folds dimensions as items** has no category:
+
+- A catalog that assigns a category to a dimension it files in such a lens is refused: the category would be a roll-up
+  the fold does not perform.
+- The bundle may leave the dimension's `category` empty, or state one of the categories of that lens in the table below
+  (the delivery schema requires a category on every dimension, and a producer may keep sending the one it sent before).
+  A stated category of any other lens is **refused**: the producer's map has drifted from the rubric it names. A stated
+  category never enters the fold.
+
+**Every other dimension** folds into a category. When the catalog assigns one, that assignment governs; a bundle that
+states a different one is refused. When the catalog assigns none, the bundle's must be present. Each category belongs to
+one lens:
 
 | Category | Lens |
 |---|---|
@@ -143,11 +164,14 @@ lens:
 | `testing`, `dependencies`, `security` | `productionReadiness` |
 | `security-compliance` | `securityCompliance` |
 
+Under a rubric version in which `codeHealth` folds dimensions as items, no dimension folds through `code-quality` or
+`explicit-debt`; the two names remain only as categories a bundle may state for a `codeHealth` dimension, as above.
+
 A category the reference scorer does not implement fails the fold rather than being guessed.
 
-## 3. Stage 1 — categories
+## 3. Stage 1 — categories and items
 
-For each category, over its scored (non-advisory) dimensions:
+For each category, over its scored (non-advisory) dimensions (every dimension that does not fold as an item, §2.3):
 
 ```
 category = 10 × Σ (score × coverage × confidence) / Σ confidence
@@ -155,11 +179,22 @@ category = 10 × Σ (score × coverage × confidence) / Σ confidence
 
 A category whose scored dimensions sum to zero confidence has no score and is left out of everything that follows.
 
+For each scored (non-advisory) dimension of a lens that folds dimensions as items (§2.3), with confidence above 0:
+
+```
+item = 10 × score × coverage
+```
+
+A dimension with confidence 0 is not measured and gives no item. Confidence weighs nothing else here: an item is one
+dimension, so it is the category formula over a category of one. An item has no category and does not appear among the
+category scores.
+
 ## 4. Stage 2 — lenses
 
 ### 4.1 The within-lens fold
 
-A lens's items are its category scores (0–100) and its scored meta-dimensions at `score × 10`. The lens score is the
+A lens's items are its category scores (0–100), its dimensions folded as items (§3), and its scored meta-dimensions at
+`score × 10`. The lens score is the
 **worst-first ordered weighted average** of its items with decay `q = scoring.withinLensQ` (default 0.75):
 
 ```
@@ -204,7 +239,8 @@ Bands are read off **unrounded** values with cutlines `scoring.bands` (defaults:
 Weak 25; below 25 Critical).
 
 - **The headline** is always banded on the baseline cutlines, then capped at one band above the band of the weakest
-  measured category (the headline never out-promises its weakest part).
+  measured category or dimension folded as an item (§3) (the headline never out-promises its weakest part). An item is
+  a category of one for this cap; with no item, the cap reads the categories alone, as before.
 - **A lens** is banded on cutlines shifted by its quality bar:
   `shift = scoring.qualityBar.offsets[bar] × scoring.qualityBar.lensGroupFactors[group]`, applied to all four lines,
   with the Exemplary line capped at `exemplaryCeiling` and the Weak line floored at `poorFloor`. Then the critical
