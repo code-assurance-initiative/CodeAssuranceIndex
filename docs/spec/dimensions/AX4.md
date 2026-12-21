@@ -79,9 +79,10 @@ Any violation means a score of at most 8. A score above 6 needs a few violations
 ## Not measured when
 - The codebase is organised in a recognised style that is not layered or clean (for example vertical slices, transaction scripts, or CQRS alone). The inward rule does not apply there.
 - No module exists. This happens when no manifest declares a module and the source tree gives none. Either no module can be read from the tree, or the tree holds more than 50,000 source files.
+- No module or folder is named for a layer, and the repository declares no dependency rule. Nothing can point the wrong way and nothing can be broken, so there is nothing to score.
 
 ## What the result is not
-- It does not check whether the code is well layered. It checks only two things: whether references between named layers point outward, and whether declared rules hold. A codebase with no layer names and no broken declared rule scores 10.
+- It does not check whether the code is well layered. It checks only two things: whether references between named layers point outward, and whether declared rules hold. A codebase with layer names or declared rules and no violation scores 10. A codebase with neither is not measured.
 - It does not judge module edges to or from Shared or Unknown modules. A misnamed module is judged by its name, not by its role.
 - It does not count how many files use a wrong-way reference.
 - For declared modules, it does not check whether a declared dependency is used in code.
