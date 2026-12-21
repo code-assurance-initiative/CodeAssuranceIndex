@@ -81,6 +81,12 @@ Not counted: SQL; shell, PowerShell and batch scripts; build scripts in any lang
 and configuration files (for example JSON, YAML, XML used as data). Files that are not production code (above) are not
 counted either.
 
+## Incidental frontend
+
+A repository's frontend is **incidental** when the production lines of JavaScript, TypeScript and HTML pages together are
+less than 15 % of all the repository's production lines, both counted as *Production lines* above. A dimension page that
+is not measured when the frontend is incidental says so, and states any further condition it adds.
+
 ## Pending re-definition
 
 These are parameters of the existing reading's model. Today's population depends on them, and a later decision under
