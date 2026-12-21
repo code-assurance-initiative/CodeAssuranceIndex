@@ -8,8 +8,8 @@ Producing an evidence bundle (measuring the code) is an analyzer's job; **scorin
 
 `CaiScorer.Score(EvidenceBundle)` folds an evidence bundle into the 0–100 headline and ten lens scores, worst-first throughout:
 
-1. **Categories** — each deterministic dimension's `effective = score × coverage` rolls into its category as a confidence-weighted mean (advisory/LLM dimensions excluded).
-2. **Lenses** — each lens is the worst-first OWA (`q = 0.75`) of its category scores plus its meta-dimensions; the Architecture lens is floored by analyzable surface; a sub-4.0/10 contributor caps the lens band at Fair (never its number).
+1. **Categories** — each deterministic dimension's `effective = score × coverage` rolls into its category as a confidence-weighted mean (advisory/LLM dimensions excluded). In a lens the rubric catalog declares `foldsDimensionsAsItems` (code health, from decision 0035), each dimension is instead its own item at `effective × 10`.
+2. **Lenses** — each lens is the worst-first OWA (`q = 0.75`) of its category scores, its dimensions folded as items and its meta-dimensions; the Architecture lens is floored by analyzable surface; a sub-4.0/10 contributor caps the lens band at Fair (never its number).
 3. **Headline** — the sharper worst-first OWA (`q = 0.55`) of the measured lenses, with quality-bar band cutlines and a coherence cap so the headline never out-promises the weakest category.
 
 ```csharp

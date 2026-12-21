@@ -74,6 +74,17 @@ public sealed record CatalogLens(
     /// catalog does not say; the scorer then uses the groups it has always used, so earlier versions band as they did.
     /// </summary>
     [JsonPropertyName("group")] public string? Group { get; init; }
+
+    /// <summary>
+    /// True when this lens folds its dimensions as ITEMS: each scored dimension of the lens enters the lens's worst-first
+    /// fold on its own, at <c>score × coverage × 10</c>, as the lens's meta-dimensions do, instead of being averaged into a
+    /// category first (decision 0035, for <c>codeHealth</c>). A dimension of such a lens has no category, and a catalog
+    /// that files one under a category is refused. Null on every catalog published before the field: those lenses fold
+    /// through their categories, exactly as they were computed (ADR-0004).
+    /// <para>The category average is a mean, and only the mean reached the lens's worst-first fold, so one dimension at its
+    /// floor was averaged away by its good neighbours: the opposite of what the worst-first fold exists for.</para>
+    /// </summary>
+    [JsonPropertyName("foldsDimensionsAsItems")] public bool? FoldsDimensionsAsItems { get; init; }
 }
 
 /// <summary>A whole rubric catalog at one version — every lens and dimension that version defines. This is the
@@ -131,6 +142,11 @@ public sealed record RubricCatalog
     /// <see cref="Parse"/>.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
+    /// <summary>The lenses this catalog declares <see cref="CatalogLens.FoldsDimensionsAsItems"/> for. Empty on every
+    /// catalog published before the field.</summary>
+    internal IReadOnlySet<string> ItemFoldLenses() =>
+        Lenses.Where(l => l.FoldsDimensionsAsItems == true).Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>Dimensions in a lens.</summary>
     public IEnumerable<CatalogDimension> InLens(string lensKey) =>
         Dimensions.Where(d => string.Equals(d.Lens, lensKey, StringComparison.Ordinal));
@@ -145,6 +161,18 @@ public sealed record RubricCatalog
     /// under criteria nobody published.</exception>
     internal IReadOnlyDictionary<string, DimensionCategory> CategoryMap()
     {
+        var itemLenses = ItemFoldLenses();
+        foreach (var d in Dimensions.Where(d =>
+                     string.Equals(d.Family, "dimension", StringComparison.Ordinal)
+                     && itemLenses.Contains(d.Lens)
+                     && !string.IsNullOrWhiteSpace(d.Category)))
+        {
+            throw new ArgumentException(
+                $"Rubric catalog '{RubricVersion}' files dimension '{d.Id}' under category '{d.Category}', but its lens " +
+                $"'{d.Lens}' folds dimensions as items (decision 0035). Refusing to score: the category would be a " +
+                "roll-up the fold does not perform.");
+        }
+
         var map = new Dictionary<string, DimensionCategory>(StringComparer.Ordinal);
         foreach (var d in Dimensions.Where(d => !string.IsNullOrWhiteSpace(d.Category)))
         {

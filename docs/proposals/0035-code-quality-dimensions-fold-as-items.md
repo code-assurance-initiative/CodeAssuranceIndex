@@ -8,7 +8,7 @@
   ratings of the same public repositories. He is also the acting maintainer, i.e. the decider
   ([decision 0011](../decisions/0011-interim-pragmatic-governance.md)).
 - **Moves scores:** yes.
-- **Status:** Proposed
+- **Status:** Accepted by [decision 0035](../decisions/0035-code-quality-dimensions-fold-as-items.md)
 
 ## Problem
 

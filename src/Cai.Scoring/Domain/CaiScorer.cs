@@ -234,22 +234,29 @@ public static class CaiScorer
         var categories = new List<CategoryResult>();
         var categoryScoresByLens = new Dictionary<string, List<double>>(StringComparer.Ordinal);
         var gatedByLens = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        RollUpCategories(bundle, frozen, rules, p, categories, categoryScoresByLens, gatedByLens);
+        var asItems = bundle.Dimensions.ToLookup(d => rules.ItemLensOf(d));
+        RollUpCategories(bundle, asItems[null], frozen, rules, p, categories, categoryScoresByLens, gatedByLens);
+
+        // Decision 0035: in a lens the catalog declares foldsDimensionsAsItems, each dimension is its own item at
+        // score × coverage × 10. No published catalog declares it, so this is empty for every published version.
+        var itemScores = RollUpItems(asItems, rules, p, gatedByLens);
 
         // Meta-dimensions feed their lens directly at score×10 (measured, non-advisory only).
         var metaScoresByLens = RollUpMetaDimensions(bundle, rules, p, gatedByLens);
 
         // ── Stage 2: fold each lens (worst-first OWA q=0.75 over its categories + meta), then floor Architecture.
-        var folded = FoldLenses(bundle, p, categoryScoresByLens, metaScoresByLens, gatedByLens);
+        var folded = FoldLenses(bundle, p, categoryScoresByLens, itemScores.ByLens, metaScoresByLens, gatedByLens);
 
         // ── Stage 3: headline = across-lens worst-first OWA (q=0.55) over the measured lenses.
         var lensResults = WeighLenses(bundle, rules, p, folded);
 
         var headline = lensResults.Sum(r => r.Contribution);
 
-        // Bands + transparency from the measured category scores (the coherence gate's reference set).
+        // Bands + transparency from the measured category scores. The coherence gate's reference set also holds every
+        // dimension folded as an item: it is a category of one, and the cap read it inside its category before.
         var measuredCategoryScores = categories.Where(c => c.Score is not null).Select(c => c.Score!.Value).ToList();
-        var (headlineBand, coherenceNote) = BandCoherence.Cap(p.Bands.For(headline), measuredCategoryScores, p);
+        var (headlineBand, coherenceNote) = BandCoherence.Cap(
+            p.Bands.For(headline), [.. measuredCategoryScores, .. itemScores.All], p);
         var aggregate = measuredCategoryScores.Count > 0 ? measuredCategoryScores.Average() : 0.0;
 
         return new CaiScore(
@@ -263,6 +270,7 @@ public static class CaiScorer
     /// bucketed under its lens, and its critical contributors recorded against that lens.</summary>
     private static void RollUpCategories(
         EvidenceBundle bundle,
+        IEnumerable<DimensionScore> dimensions,
         IReadOnlyDictionary<string, DimensionCategory> frozen,
         ContributorRules rules,
         ScoringParameters p,
@@ -270,7 +278,7 @@ public static class CaiScorer
         Dictionary<string, List<double>> categoryScoresByLens,
         Dictionary<string, List<string>> gatedByLens)
     {
-        foreach (var group in bundle.Dimensions.GroupBy(d => CategoryOf(d, frozen, bundle.RubricVersion)))
+        foreach (var group in dimensions.GroupBy(d => CategoryOf(d, frozen, bundle.RubricVersion)))
         {
             var lens = Categories.LensOf(group.Key);
             var measured = group.Where(d => !rules.IsAdvisory(d.Id, d.Advisory)).ToList();
@@ -293,6 +301,34 @@ public static class CaiScorer
         }
     }
 
+    /// <summary>The item half of Stage 1 (decision 0035): every measured (confidence &gt; 0), non-advisory dimension of a
+    /// lens that folds dimensions as items, at <c>score × coverage × 10</c> under that lens, in bundle order, with the
+    /// critical ones recorded in <paramref name="gatedByLens"/>. <c>All</c> is the same scores in one list, for the
+    /// coherence cap.</summary>
+    private static (Dictionary<string, List<double>> ByLens, List<double> All) RollUpItems(
+        ILookup<string?, DimensionScore> asItems, ContributorRules rules, ScoringParameters p,
+        Dictionary<string, List<string>> gatedByLens)
+    {
+        var byLens = new Dictionary<string, List<double>>(StringComparer.Ordinal);
+        var all = new List<double>();
+        foreach (var lensItems in asItems.Where(g => g.Key is not null))
+        {
+            var lens = lensItems.Key!;
+            foreach (var d in lensItems.Where(d => !rules.IsAdvisory(d.Id, d.Advisory) && d.Confidence > 0))
+            {
+                var item = Effective(d) * 10.0;
+                Bucket(byLens, lens).Add(item);
+                all.Add(item);
+                if (Effective(d) < p.CriticalGate)
+                {
+                    Bucket(gatedByLens, lens).Add(d.Id);
+                }
+            }
+        }
+
+        return (byLens, all);
+    }
+
     /// <summary>The meta-dimension half of Stage 1: each measured, non-advisory meta-dimension at score×10 under its
     /// lens, with the critical ones recorded in <paramref name="gatedByLens"/>.</summary>
     private static Dictionary<string, List<double>> RollUpMetaDimensions(
@@ -312,11 +348,13 @@ public static class CaiScorer
     }
 
     /// <summary>Stage 2 of <see cref="ScoreFromEvidence"/>: every lens in catalog order, folded over its category
-    /// scores then its meta-dimension scores, with the architecture surface floor applied.</summary>
+    /// scores, then its dimensions folded as items, then its meta-dimension scores, with the architecture surface floor
+    /// applied.</summary>
     private static List<(string Lens, double? Score, int Items, IReadOnlyList<string> Gated)> FoldLenses(
         EvidenceBundle bundle,
         ScoringParameters p,
         Dictionary<string, List<double>> categoryScoresByLens,
+        Dictionary<string, List<double>> itemScoresByLens,
         Dictionary<string, List<double>> metaScoresByLens,
         Dictionary<string, List<string>> gatedByLens)
     {
@@ -327,6 +365,11 @@ public static class CaiScorer
             if (categoryScoresByLens.TryGetValue(lens, out var cats))
             {
                 items.AddRange(cats);
+            }
+
+            if (itemScoresByLens.TryGetValue(lens, out var dims))
+            {
+                items.AddRange(dims);
             }
 
             if (metaScoresByLens.TryGetValue(lens, out var metas))
@@ -588,10 +631,12 @@ public static class CaiScorer
         private readonly RubricCatalog _catalog;
         private readonly Dictionary<string, CatalogDimension> _defined;
         private readonly Dictionary<string, LensGroup> _groups;
+        private readonly IReadOnlySet<string> _itemLenses;
 
         public ContributorRules(RubricCatalog catalog)
         {
             _catalog = catalog;
+            _itemLenses = catalog.ItemFoldLenses();
             _defined = new Dictionary<string, CatalogDimension>(StringComparer.Ordinal);
             foreach (var d in catalog.Dimensions)
             {
@@ -626,6 +671,48 @@ public static class CaiScorer
             }
 
             return declared;
+        }
+
+        /// <summary>
+        /// The lens a dimension folds into as an ITEM (decision 0035), or null when it folds through a category as it
+        /// always has. Null for every dimension under a catalog that declares no lens <c>foldsDimensionsAsItems</c>, so
+        /// every published version folds as it was published.
+        /// <para>The lens is the catalog's for a dimension it defines; for one it does not (an open catalog), the lens of
+        /// the category the bundle states. A bundle may still state a category for an item (the delivery schema 1.0
+        /// requires one on every dimension, and producers send the one they always sent), but only one of the lens the
+        /// catalog files the dimension in: a category of another lens is the producer's map drifting from the rubric it
+        /// names, refused as a contradicted category always was. The stated category never enters the fold.</para>
+        /// </summary>
+        public string? ItemLensOf(DimensionScore d)
+        {
+            if (_itemLenses.Count == 0)
+            {
+                return null;
+            }
+
+            var stated = string.IsNullOrWhiteSpace(d.Category) ? (DimensionCategory?)null : Categories.Parse(d.Category);
+            if (_defined.TryGetValue(d.Id, out var definition)
+                && string.Equals(definition.Family, "dimension", StringComparison.Ordinal))
+            {
+                if (!_itemLenses.Contains(definition.Lens))
+                {
+                    return null;
+                }
+
+                if (stated is { } category && !string.Equals(Categories.LensOf(category), definition.Lens, StringComparison.Ordinal))
+                {
+                    throw new ArgumentException(
+                        $"Dimension '{d.Id}' is declared in category '{d.Category}', which folds into lens " +
+                        $"'{Categories.LensOf(category)}', but rubric '{_catalog.RubricVersion}' files it in lens " +
+                        $"'{definition.Lens}', which folds its dimensions as items. The producer must measure under the " +
+                        "rubric it names.",
+                        "bundle");
+                }
+
+                return definition.Lens;
+            }
+
+            return stated is { } own && _itemLenses.Contains(Categories.LensOf(own)) ? Categories.LensOf(own) : null;
         }
 
         /// <summary>The quality-bar group a lens follows: the catalog's when it declares one, else the scorer's own.</summary>

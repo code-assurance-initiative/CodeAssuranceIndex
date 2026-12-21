@@ -46,9 +46,14 @@ public sealed class RubricCategoryContractTests
         ?? throw new InvalidOperationException("the latest rubric version has no servable catalog");
 
     /// <summary>The catalog entries that actually fold through a category — the deterministic D-dimensions. A
-    /// meta-dimension feeds its lens directly and has no category.</summary>
-    private static IEnumerable<CatalogDimension> Scored(RubricCatalog catalog) =>
-        catalog.Dimensions.Where(d => string.Equals(d.Family, "dimension", StringComparison.Ordinal));
+    /// meta-dimension feeds its lens directly and has no category, and so does a dimension of a lens the catalog declares
+    /// <c>foldsDimensionsAsItems</c> (decision 0035): that lens folds each of its dimensions as an item.</summary>
+    private static IEnumerable<CatalogDimension> Scored(RubricCatalog catalog)
+    {
+        var itemLenses = catalog.Lenses.Where(l => l.FoldsDimensionsAsItems == true).Select(l => l.Key).ToHashSet(StringComparer.Ordinal);
+        return catalog.Dimensions.Where(d =>
+            string.Equals(d.Family, "dimension", StringComparison.Ordinal) && !itemLenses.Contains(d.Lens));
+    }
 
     // ── What the published archive must say ───────────────────────────────────────────────────────────────────────
 
