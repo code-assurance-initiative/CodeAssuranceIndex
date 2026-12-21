@@ -8,7 +8,7 @@
   ratings of the same public repositories. He is also the acting maintainer, i.e. the decider
   ([decision 0011](../decisions/0011-interim-pragmatic-governance.md)).
 - **Moves scores:** yes.
-- **Status:** Proposed
+- **Status:** Accepted by [decision 0036](../decisions/0036-incidental-frontend-applies-to-all-frontend-dimensions.md)
 
 ## Problem
 
