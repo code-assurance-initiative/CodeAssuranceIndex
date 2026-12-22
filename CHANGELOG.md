@@ -166,6 +166,11 @@ move a score for unchanged evidence mints a new rubric version (see
 - **The producer listing lets `cca.canine.dev` name `assert`** ([producers.json](producers/producers.json)): the public
   corpus is measured through the engine directly (decision 0007), and Assert writes the public report of each of those
   measurements, on assert.canine.dev (decision 0003, amendment 1: one engine measures, a product on it writes the report).
+- **The producer listing lets `assure.canine.dev` and `assay.canine.dev` name `assert` too**
+  ([producers.json](producers/producers.json)). They measure through the same engine, and the public report of a
+  published measurement either takes is Assert's, on assert.canine.dev. Until now a published subject whose newest
+  reading came from Assure had its report link refused, and with it the "Measured by Assure" card (decision 0003: a
+  producer card stands only beside a report).
 - **The repository's canonical home is `code-assurance-initiative/CodeAssuranceIndex`.** The standard is moving to an
   organisation held in its own name rather than the company's, ahead of the steering group being formed. Every
   reference in this repository now points there: both packages' `RepositoryUrl`, the GitHub Packages source, the
