@@ -314,6 +314,9 @@ public static class SurveyPageBuilder
     /// report. Until 2026-12-18 every card said "behind this score", so when the current producer's newest delivery
     /// carried no report, a retired engine's older report was left naming itself as the engine behind a number it did
     /// not produce (kennel.canine.dev: 53.8 by cca.canine.dev, "Measured by Watchdog").</para>
+    /// <para>★★ A RETIRED PRODUCER SPEAKS ONLY FOR THE NUMBER IT PRODUCED (decision 0007). Once a current producer has measured
+    /// the subject, a retired one's report and "Measured by" card are dropped: on kennel.canine.dev (22 December 2026) they named
+    /// Watchdog, retired seven weeks earlier, beside the engine's score. Its deliveries stay as signed, in the history.</para>
     /// <para>★★ THE WORDS AND THE MARK ARE THE LISTING'S. The delivery contributes a signed URL and a system id;
     /// <see cref="ProducerListing.Resolve"/> decides whether the producer may name that system and whether the
     /// URL lives where the system does. Anything it refuses is simply not linked.</para>
@@ -343,6 +346,14 @@ public static class SurveyPageBuilder
                 continue;
             }
 
+            // A retired producer speaks only for the number it produced: beside a current producer's reading its cards would
+            // name a product that no longer exists next to a score it did not produce. Its deliveries stay in the history.
+            var behindTheNumber = string.Equals(delivery.Producer.Name, record.Latest.Producer.Name, StringComparison.Ordinal);
+            if (producer.Retired is not null && !behindTheNumber)
+            {
+                continue;
+            }
+
             reports.AddRange(shown.Select(x => (object)new
             {
                 icon = x.System!.Mark,
@@ -353,7 +364,6 @@ public static class SurveyPageBuilder
 
             // Only the latest reading's producer produced the evidence behind the page's number; another producer's
             // card stands beside its own dated report and says so.
-            var behindTheNumber = string.Equals(delivery.Producer.Name, record.Latest.Producer.Name, StringComparison.Ordinal);
             measuredBy.Add(MeasuredBy(producer, behind: behindTheNumber ? null : MeasuredOn(delivery)));
         }
 

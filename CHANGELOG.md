@@ -158,6 +158,11 @@ move a score for unchanged evidence mints a new rubric version (see
   7 days before proposing a newly published version; the a11y workflow runs on Node 22 rather than EOL Node 20.
 
 ### Changed
+- **A retired producer's cards stand only beside its own number** ([decision 0007](docs/decisions/0007-producers-are-named-by-their-products.md)).
+  Once a current producer has measured a subject, the survey page no longer shows a retired producer's older report or
+  its "Measured by" card. Until now kennel.canine.dev's page showed "The full report by Watchdog" and "Measured by
+  Watchdog" for 28 October beside the engine's 22 December score, seven weeks after Watchdog was retired. Its deliveries
+  stay as signed, in the history; a page whose number is still a retired producer's keeps its cards.
 - **A survey page's "Measured by" card claims the score only for the latest reading's producer**
   ([decision 0003](docs/decisions/0003-survey-pages-link-the-producers-public-report.md)). Another producer's card stands
   beside its own dated report: "behind the {date} measurement". Until now every card said "behind this score", so when the
