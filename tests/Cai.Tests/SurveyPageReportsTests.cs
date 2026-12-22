@@ -221,6 +221,52 @@ public sealed class SurveyPageReportsTests
         Assert.DoesNotContain(cards, c => c.Note.Contains("this score", StringComparison.Ordinal));
     }
 
+    /// <summary>A listing in which Watchdog is retired (decision 0007) and the engine names Assert's report.</summary>
+    private static readonly ProducerListing RetiredWatchdogListing = ProducerListing.Parse(
+        """
+        { "producers": [
+          { "producer": "watchdog.canine.dev", "name": "Watchdog", "homepage": "https://watchdog.canine.dev/", "mark": "watchdog",
+            "retired": "2026-11-04",
+            "systems": [ { "id": "watchdog", "name": "Watchdog", "homepage": "https://watchdog.canine.dev/", "mark": "watchdog" } ] },
+          { "producer": "cca.example.org", "name": "Example Analyzer", "homepage": "https://cca.example.org/", "mark": "doc",
+            "systems": [ { "id": "assert", "name": "Assert", "homepage": "https://assert.example.org/", "mark": "doc" } ] }
+        ] }
+        """);
+
+    /// <summary>
+    /// ★★ A RETIRED PRODUCER SPEAKS ONLY FOR THE NUMBER IT PRODUCED. Once a current producer has measured the subject, a retired
+    /// one's older report and its "Measured by" card are not shown: they named a product that no longer exists beside a score it
+    /// did not produce (kennel.canine.dev, 22 December 2026: 57.4 by the engine, still "The full report by Watchdog" and
+    /// "Measured by Watchdog" for 28 October, seven weeks after Watchdog was retired). Its deliveries stay as signed, in the
+    /// history; only the cards go.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_retired_producers_cards_are_not_shown_once_a_current_producer_has_measured(bool currentHasReport)
+    {
+        var current = currentHasReport
+            ? Delivery("cca.example.org", "2026-12-22T15:53:08Z", Report("https://assert.example.org/r/1", "assert"))
+            : Delivery("cca.example.org", "2026-12-22T15:53:08Z");
+        var cards = Cards(Record(Delivery(Watchdog, "2026-10-28T10:00:00Z", Report(WatchdogReport, "watchdog")), current),
+            RetiredWatchdogListing);
+
+        Assert.DoesNotContain(cards, c => c.Label.Contains("Watchdog", StringComparison.Ordinal));
+        Assert.DoesNotContain(cards, c => c.Href == WatchdogReport);
+    }
+
+    /// <summary>★ While the retired producer's reading IS the page's number, its report and its card stay: that is who produced it.</summary>
+    [Fact]
+    public void A_retired_producers_cards_stay_while_its_reading_is_the_number()
+    {
+        var cards = Cards(Record(Delivery(Watchdog, "2026-10-28T10:00:00Z", Report(WatchdogReport, "watchdog"))),
+            RetiredWatchdogListing);
+
+        Assert.Contains(cards, c => c.Href == WatchdogReport);
+        var measured = Assert.Single(cards, c => c.Label == "Measured by Watchdog");
+        Assert.StartsWith("The engine that produced the evidence behind this score", measured.Note, StringComparison.Ordinal);
+    }
+
     /// <summary>★ With two producers' reports, the latest reading's producer is behind the score and leads.</summary>
     [Fact]
     public void The_latest_readings_producer_is_behind_the_score_and_leads_the_producer_cards()
@@ -298,9 +344,9 @@ public sealed class SurveyPageReportsTests
 
     private sealed record Card(string Icon, string Label, string Note, string Href);
 
-    private static List<Card> Cards(SurveyRecord record)
+    private static List<Card> Cards(SurveyRecord record, ProducerListing? listing = null)
     {
-        var page = SurveyPageBuilder.Build(record, Listing);
+        var page = SurveyPageBuilder.Build(record, listing ?? Listing);
         Assert.NotNull(page);
 
         var links = FindLinks(JsonSerializer.SerializeToElement(page.Node));
