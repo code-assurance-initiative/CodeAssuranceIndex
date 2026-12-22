@@ -291,16 +291,22 @@ public sealed class CodeHealthFoldsDimensionsAsItemsTests
     // ── Published versions ──────────────────────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void No_published_rubric_version_declares_it_so_none_folds_differently()
+    public void Only_rubric_2026_12_1_on_declares_it_so_no_earlier_version_folds_differently()
     {
         // Published versions never change (ADR-0004). The fold changes only from the version whose catalog declares
-        // the field; when that version is published, this test names it and the ones before it stay undeclared.
+        // the field: rubric-2026.12.1, the first version that applies decision 0035, declares it for codeHealth alone,
+        // and every version before it stays undeclared.
+        const string first = "rubric-2026.12.1";
         var store = new RubricCatalogStore(Path.Combine(RepoRoot, "rubrics"));
         var declaring = store.Versions()
             .Where(v => store.Get(v)?.Lenses.Any(l => l.FoldsDimensionsAsItems == true) == true)
             .ToList();
 
-        Assert.Empty(declaring);
+        Assert.Contains(first, declaring);
+        Assert.All(declaring, v => Assert.True(RubricVersionOrder.Compare(v, first) >= 0, $"{v} is older than {first}"));
+        Assert.All(declaring, v => Assert.Equal(
+            ["codeHealth"],
+            store.Get(v)!.Lenses.Where(l => l.FoldsDimensionsAsItems == true).Select(l => l.Key)));
     }
 
     [Fact]
