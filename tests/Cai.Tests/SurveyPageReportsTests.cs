@@ -252,6 +252,26 @@ public sealed class SurveyPageReportsTests
     }
 
     /// <summary>
+    /// ★★ EVERY PRODUCT ON THE ENGINE NAMES THE ONE PUBLIC REPORT (decision 0003, amendment 1). Assure and Assay
+    /// measure through the same engine as Assert, and the public report of a published measurement is Assert's, on
+    /// Assert's host, whichever product the owner scanned with. Until 2026-12-22 the listing let only the engine and
+    /// Assert name it, so a published subject whose newest reading came from Assure lost both its report card and its
+    /// "Measured by" card.
+    /// </summary>
+    [Theory]
+    [InlineData("assure.canine.dev")]
+    [InlineData("assay.canine.dev")]
+    public void The_published_listing_lets_every_product_on_the_engine_name_the_report_assert_writes(string producer)
+    {
+        var system = ProducerListing.Published.Resolve(
+            producer,
+            Report("https://assert.canine.dev/api/oss/ppy/osu/report?run=0b1c2d3e", "assert"));
+
+        Assert.NotNull(system);
+        Assert.Equal("Assert", system.Name);
+    }
+
+    /// <summary>
     /// ★★ NEUTRALITY HOLDS WITH REPORTS. Two listed producers sending one report each publish the same cards,
     /// differing only in the names, the links and the marks, which are the listing's.
     /// </summary>

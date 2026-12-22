@@ -22,13 +22,19 @@
       "name": "Assure",
       "homepage": "https://assure.canine.dev/",
       "mark": "assure",
-      "interests": "Assure is a commercial product of Canine Development ApS, measuring through the Canine Code Analyzer. The Initiative's acting maintainer runs Canine Development.",
+      "interests": "Assure is a commercial product of Canine Development ApS, measuring through the Canine Code Analyzer. The public report of a published measurement it takes is Assert's, on assert.canine.dev. The Initiative's acting maintainer runs Canine Development.",
       "systems": [
         {
           "id": "assure",
           "name": "Assure",
           "homepage": "https://assure.canine.dev/",
           "mark": "assure"
+        },
+        {
+          "id": "assert",
+          "name": "Assert",
+          "homepage": "https://assert.canine.dev/",
+          "mark": "assert"
         }
       ]
     },
@@ -52,13 +58,19 @@
       "name": "Assay",
       "homepage": "https://assay.canine.dev/",
       "mark": "assay",
-      "interests": "Assay is a commercial product of Canine Development ApS, measuring through the Canine Code Analyzer. The Initiative's acting maintainer runs Canine Development.",
+      "interests": "Assay is a commercial product of Canine Development ApS, measuring through the Canine Code Analyzer. The public report of a published measurement it takes is Assert's, on assert.canine.dev. The Initiative's acting maintainer runs Canine Development.",
       "systems": [
         {
           "id": "assay",
           "name": "Assay",
           "homepage": "https://assay.canine.dev/",
           "mark": "assay"
+        },
+        {
+          "id": "assert",
+          "name": "Assert",
+          "homepage": "https://assert.canine.dev/",
+          "mark": "assert"
         }
       ]
     },
