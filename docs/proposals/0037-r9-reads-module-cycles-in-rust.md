@@ -8,7 +8,7 @@
   ratings of the same public repositories. He is also the acting maintainer, i.e. the decider
   ([decision 0011](../decisions/0011-interim-pragmatic-governance.md)).
 - **Moves scores:** yes.
-- **Status:** Proposed
+- **Status:** Rejected by [decision 0037](../decisions/0037-r9-reads-import-cycles-between-rust-modules-too.md)
 
 ## Problem
 
