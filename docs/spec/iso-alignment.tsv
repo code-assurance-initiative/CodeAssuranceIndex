@@ -1,0 +1,178 @@
+dimension_id	title	lens	scored	iso25010_characteristic	iso25010_subcharacteristic	strength	iso5055_characteristic	cwe_ids	justification_quote	spec_file
+AC1	Text alternatives	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"non-text content carries a text alternative"	docs/spec/dimensions/AC1.md
+AC2	Forms & labels	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"form fields"	docs/spec/dimensions/AC2.md
+AC3	Page structure	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"pages declare a language"	docs/spec/dimensions/AC3.md
+AC4	Keyboard semantics	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"can be reached and used from the keyboard"	docs/spec/dimensions/AC4.md
+AC4	Keyboard semantics	accessibility	scored	Interaction capability	Operability	contributes	-	-	"can be reached and used from the keyboard"	docs/spec/dimensions/AC4.md
+AC5	ARIA correctness	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"Whether ARIA is used correctly"	docs/spec/dimensions/AC5.md
+AC6	Visual & motion safety	accessibility	scored	Interaction capability	Inclusivity	primary	-	-	"conditioned on the user's reduced-motion preference"	docs/spec/dimensions/AC6.md
+AX1	Captive dependencies	architecture	scored	Reliability	Faultlessness	primary	-	-	"a silent lifetime/threading bug"	docs/spec/dimensions/AX1.md
+AX2	Stateful singletons	architecture	scored	Reliability	Faultlessness	primary	Reliability; Security	CWE-567 (Reliability, Security)	"mutable shared instance state that concurrent callers would race on"	docs/spec/dimensions/AX2.md
+AX3	Project dependency cycles	architecture	scored-in-standard; engine-reports-advisory	Maintainability	Modularity	primary	Maintainability	CWE-1047 (Maintainability)	"cycles block independent build/deploy and signal eroding boundaries"	docs/spec/dimensions/AX3.md
+AX4	Dependency direction	architecture	scored	Maintainability	Modularity	primary	-	-	"the clean-architecture dependency rule"	docs/spec/dimensions/AX4.md
+AX5	Architecture & structure	architecture	scored	Maintainability	Modularity	primary	-	-	"modular enough for its size"	docs/spec/dimensions/AX5.md
+AX6	Interface segregation	architecture	scored	Maintainability	Modularity	primary	-	-	"interfaces stay focused rather than fat"	docs/spec/dimensions/AX6.md
+AX7	Slice cohesion	architecture	scored	Maintainability	Modularity	primary	-	-	"feature slices stay independent"	docs/spec/dimensions/AX7.md
+AX8	Test isolation	architecture	scored	Maintainability	Modularity	primary	-	-	"tests may depend on production, never the reverse"	docs/spec/dimensions/AX8.md
+AX8	Test isolation	architecture	scored	Maintainability	Testability	contributes	-	-	"production projects stay free of references to test projects"	docs/spec/dimensions/AX8.md
+AX9	CQS / query purity	architecture	scored	Reliability	Faultlessness	contributes	-	-	"makes reads unsafe to retry, cache, or route to a read replica"	docs/spec/dimensions/AX9.md
+AX9	CQS / query purity	architecture	scored	Flexibility	Scalability	contributes	-	-	"route to a read replica"	docs/spec/dimensions/AX9.md
+AX10	Code composition	architecture	scored	Maintainability	Modularity	contributes	-	-	"A split by size, not proof of where the behaviour lives"	docs/spec/dimensions/AX10.md
+AXA1	Runtime unauthenticated reachability	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Confidentiality	primary	-	-	"also answer a GET carrying no credentials"	docs/spec/dimensions/AXA1.md
+AXA1	Runtime unauthenticated reachability	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Authenticity	contributes	-	-	"also answer a GET carrying no credentials"	docs/spec/dimensions/AXA1.md
+AXB1	Runtime evidence locked — no reproducible boot	maturity	scored-in-standard; engine-reports-advisory	Flexibility	Installability	contributes	-	-	"declares a way to boot the application"	docs/spec/dimensions/AXB1.md
+AXB2	Runtime readiness	maturity	scored-in-standard; engine-reports-advisory	Flexibility	Installability	contributes	-	-	"How reproducibly this app can be booted"	docs/spec/dimensions/AXB2.md
+AXB2	Runtime readiness	maturity	scored-in-standard; engine-reports-advisory	Maintainability	Testability	contributes	-	-	"plus the test frameworks detected"	docs/spec/dimensions/AXB2.md
+AXH1	Runtime security headers	securityCompliance	scored-in-standard; engine-reports-advisory	Security	(not fixed by the spec)	primary	-	-	"Which HTTP security headers the running application actually sets"	docs/spec/dimensions/AXH1.md
+AXI1	Runtime container hardening	securityCompliance	scored-in-standard; engine-reports-advisory	Security	(not fixed by the spec)	primary	-	-	"The confinement each container was actually started with"	docs/spec/dimensions/AXI1.md
+AXK1	Runtime cookie security	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Confidentiality	contributes	-	-	"The HttpOnly, Secure and SameSite flags"	docs/spec/dimensions/AXK1.md
+AXK1	Runtime cookie security	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Integrity	contributes	-	-	"The HttpOnly, Secure and SameSite flags"	docs/spec/dimensions/AXK1.md
+AXO1	Runtime API surface	securityCompliance	scored-in-standard; engine-reports-advisory	Security	(not fixed by the spec)	contributes	-	-	"anonymous GET probes of its parameter-free operations"	docs/spec/dimensions/AXO1.md
+AXP1	Runtime third-party data flows	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Confidentiality	primary	-	-	"advisory evidence for GDPR data-protection-by-default"	docs/spec/dimensions/AXP1.md
+AXR1	Runtime accessibility (rendered)	accessibility	scored-in-standard; engine-reports-advisory	Interaction capability	Inclusivity	primary	-	-	"success criteria checked on the page as a browser renders it"	docs/spec/dimensions/AXR1.md
+AXS1	Runtime exposed surface	securityCompliance	scored-in-standard; engine-reports-advisory	Security	(not fixed by the spec)	primary	-	-	"Every network binding the application actually opens"	docs/spec/dimensions/AXS1.md
+C1	Data Protection	securityCompliance	scored	Security	Confidentiality	primary	-	-	"sensitive data is encrypted at rest and in transit"	docs/spec/dimensions/C1.md
+C1	Data Protection	securityCompliance	scored	Security	Integrity	contributes	-	-	"sensitive data is encrypted at rest and in transit"	docs/spec/dimensions/C1.md
+C2	Access Controls	securityCompliance	scored	Security	Confidentiality	primary	-	-	"access is authorized by default"	docs/spec/dimensions/C2.md
+C2	Access Controls	securityCompliance	scored	Security	Integrity	contributes	-	-	"access is authorized by default"	docs/spec/dimensions/C2.md
+C3	Audit Trail	securityCompliance	scored	Security	Accountability	primary	Security	CWE-778 (Security)	"changes to sensitive data are recorded (who, what, when)"	docs/spec/dimensions/C3.md
+C3	Audit Trail	securityCompliance	scored	Security	Non-repudiation	contributes	-	-	"changes to sensitive data are recorded (who, what, when)"	docs/spec/dimensions/C3.md
+C4	Data Retention	securityCompliance	scored	none	-	none	-	-	"data has a defined lifetime" [none: legal compliance (GDPR storage limitation); 25010:2023 has no privacy/compliance characteristic]	docs/spec/dimensions/C4.md
+C5	Data-Subject Rights	securityCompliance	scored	none	-	none	-	-	"GDPR data-subject requests are supported in code" [none: legal compliance (GDPR data-subject rights); a functional requirement of one regulation, not a 25010 product characteristic]	docs/spec/dimensions/C5.md
+D1	Cyclomatic Complexity	codeHealth	scored	Maintainability	Testability	primary	-	-	"methods with many branches are hard to test and change"	docs/spec/dimensions/D1.md
+D1	Cyclomatic Complexity	codeHealth	scored	Maintainability	Modifiability	primary	-	-	"methods with many branches are hard to test and change"	docs/spec/dimensions/D1.md
+D2	Cognitive Complexity	codeHealth	scored	Maintainability	Analysability	primary	-	-	"How hard the code is for a person to follow"	docs/spec/dimensions/D2.md
+D3	God Classes	codeHealth	scored	Maintainability	Modularity	contributes	-	-	"Over-large classes that try to do too much"	docs/spec/dimensions/D3.md
+D3	God Classes	codeHealth	scored	Maintainability	Analysability	contributes	-	-	"Over-large classes that try to do too much"	docs/spec/dimensions/D3.md
+D4	Code Duplication	codeHealth	scored	Maintainability	Modifiability	contributes	Maintainability	CWE-1041 (Maintainability)	"How much of the production code is copy-pasted"	docs/spec/dimensions/D4.md
+D5	Coupling	architecture	scored	Maintainability	Modularity	primary	Maintainability	CWE-1047 (Maintainability)	"whether project dependencies form cycles"	docs/spec/dimensions/D5.md
+D5	Coupling	architecture	scored	Maintainability	Modifiability	contributes	-	-	"so their churn ripples upward"	docs/spec/dimensions/D5.md
+D6	Cohesion (LCOM4)	architecture	scored	Maintainability	Modularity	primary	-	-	"focused on a single responsibility"	docs/spec/dimensions/D6.md
+D7	Architectural Integrity	architecture	scored	Maintainability	Modularity	primary	-	-	"respects its intended layering / architecture rules"	docs/spec/dimensions/D7.md
+D8	Code Coverage	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"actually exercised by tests"	docs/spec/dimensions/D8.md
+D10	Test Quality	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"tests truly assert behaviour"	docs/spec/dimensions/D10.md
+D11	Test Reliability	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"the tests pass reliably, with no flakiness"	docs/spec/dimensions/D11.md
+D12	Dependency Hygiene	productionReadiness	scored	Maintainability	Modifiability	contributes	-	-	"dependencies are current, not deprecated, and not bloated"	docs/spec/dimensions/D12.md
+D13	Secret Scanning	productionReadiness	scored	Security	Confidentiality	primary	Security	CWE-798 (Security); CWE-259 (Security); CWE-321 (Security)	"secrets (keys, tokens, passwords) have leaked into the code"	docs/spec/dimensions/D13.md
+D14	License Compliance	productionReadiness	scored	none	-	none	-	-	"licenses of third-party packages are compatible with your policy" [none: legal/licensing compliance of third-party packages; not a 25010 product characteristic]	docs/spec/dimensions/D14.md
+D15	Churn × Complexity Hotspots	maturity	scored	Maintainability	Modifiability	contributes	-	-	"Files that change often and are also complex"	docs/spec/dimensions/D15.md
+D16	Bus Factor	maturity	scored	none	-	none	-	-	"knowledge is concentrated in too few people" [none: people/process: distribution of knowledge among contributors (git history), not a property of the product]	docs/spec/dimensions/D16.md
+D17	Explicit Debt	codeHealth	scored	Maintainability	Analysability	contributes	Maintainability	CWE-561 (Maintainability); CWE-1085 (Maintainability)	"TODOs, dead code, suppressed warnings"	docs/spec/dimensions/D17.md
+D17	Explicit Debt	codeHealth	scored	Reliability	Faultlessness	contributes	Reliability	CWE-390 (Reliability)	"An empty catch block"	docs/spec/dimensions/D17.md
+D18	Solution Shape	codeHealth	scored	Maintainability	Analysability	contributes	-	-	"laid out in a sensible, conventional structure"	docs/spec/dimensions/D18.md
+D23	Boundary Type-Coupling	architecture	scored	Maintainability	Modularity	primary	-	-	"leak across bounded-context boundaries"	docs/spec/dimensions/D23.md
+D26	Project Cohesion	architecture	scored	Maintainability	Modularity	primary	-	-	"focused, coherent unit rather than an oversized grab-bag"	docs/spec/dimensions/D26.md
+D27	Navigability	architecture	scored	Maintainability	Analysability	primary	-	-	"How far you must trace to follow a call"	docs/spec/dimensions/D27.md
+D28	Secrets (history)	securityCompliance	scored	Security	Confidentiality	primary	Security	CWE-798 (Security); CWE-259 (Security); CWE-321 (Security)	"Whether any secrets were committed"	docs/spec/dimensions/D28.md
+D29	Static Analysis (SAST)	securityCompliance	scored	Security	(not fixed by the spec)	primary	Security	CWE-89 (Security); CWE-77 (Security); CWE-22 (Security); CWE-79 (Security)	"an untrusted value reaching a query, a command, a file path or a page unescaped"	docs/spec/dimensions/D29.md
+D31	IaC & Container Security	securityCompliance	scored	Security	(not fixed by the spec)	primary	-	-	"follow security best practices"	docs/spec/dimensions/D31.md
+D32	Data Compliance (PII/GDPR)	securityCompliance	scored	Security	Confidentiality	primary	-	-	"logging or storing data without safeguards"	docs/spec/dimensions/D32.md
+D34	Knowledge Freshness	maturity	scored	none	-	none	-	-	"Whether anyone still has living knowledge of each file" [none: people/process: whether contributors still know the code, not a property of the product]	docs/spec/dimensions/D34.md
+D35	Change Coupling	architecture	scored	Maintainability	Modularity	primary	-	-	"boundaries in the wrong place"	docs/spec/dimensions/D35.md
+D36	Supply-chain Provenance & Signing	securityCompliance	scored	Security	Integrity	contributes	-	-	"provides supply-chain integrity"	docs/spec/dimensions/D36.md
+D36	Supply-chain Provenance & Signing	securityCompliance	scored	Security	Authenticity	contributes	-	-	"signed artifacts"	docs/spec/dimensions/D36.md
+D37	Vulnerability-disclosure Policy	securityCompliance	scored	none	-	none	-	-	"publishes a coordinated-vulnerability-disclosure policy" [none: governance: presence of a disclosure policy file, a process artefact, not a property of the product]	docs/spec/dimensions/D37.md
+D40	Network Egress Confinement	securityCompliance	scored	Security	Confidentiality	primary	-	-	"limiting where a compromised pod can send data"	docs/spec/dimensions/D40.md
+D41	Kernel & Syscall Confinement	securityCompliance	scored	Security	(not fixed by the spec)	primary	-	-	"shrinking the syscall attack surface a container escape would use"	docs/spec/dimensions/D41.md
+D42	Runtime Threat Enforcement	securityCompliance	scored	Security	(not fixed by the spec)	primary	-	-	"commits runtime threat controls"	docs/spec/dimensions/D42.md
+D44	Platform End-of-Life	securityCompliance	scored	Security	(not fixed by the spec)	contributes	-	-	"anyone still ships security patches for the platform"	docs/spec/dimensions/D44.md
+DM1	Aggregate boundaries	domainModelling	scored	Maintainability	Modularity	primary	-	-	"aggregates reference each other by identity (id) rather than by direct object reference"	docs/spec/dimensions/DM1.md
+DM2	Strongly-typed ids	domainModelling	scored	Maintainability	(not fixed by the spec)	contributes	-	-	"strongly-typed ids vs raw Guid/string/int"	docs/spec/dimensions/DM2.md
+DM3	Integration-event coupling	domainModelling	scored	Maintainability	Modularity	primary	-	-	"cross-context integration events stay loosely coupled"	docs/spec/dimensions/DM3.md
+DM4	Rich vs anemic model	domainModelling	scored	Maintainability	Modularity	contributes	-	-	"rather than being data bags driven by external services"	docs/spec/dimensions/DM4.md
+DM5	Encapsulated state	domainModelling	scored	Maintainability	Modularity	contributes	-	-	"protect their state"	docs/spec/dimensions/DM5.md
+DM5	Encapsulated state	domainModelling	scored	Reliability	Faultlessness	contributes	-	-	"bypasses those invariants"	docs/spec/dimensions/DM5.md
+DM6	Domain ↔ infrastructure boundary	domainModelling	scored	Maintainability	Modularity	primary	-	-	"stays free of infrastructure dependencies"	docs/spec/dimensions/DM6.md
+DM7	Repository granularity	domainModelling	scored	Maintainability	Modularity	contributes	-	-	"so the root's invariants can't be bypassed"	docs/spec/dimensions/DM7.md
+DM9	Scattered domain decisions	domainModelling	scored	Maintainability	Modifiability	primary	-	-	"decided — or one measurement produced — in more than one place"	docs/spec/dimensions/DM9.md
+DM9	Scattered domain decisions	domainModelling	scored	Reliability	Faultlessness	contributes	-	-	"two producers of the same numbers can disagree"	docs/spec/dimensions/DM9.md
+DM10	One transaction, one aggregate	domainModelling	scored	Maintainability	Modularity	primary	-	-	"the pair can no longer be separated"	docs/spec/dimensions/DM10.md
+DM11	Constructible invalid state	domainModelling	scored	Reliability	Faultlessness	primary	-	-	"constructed in a state its own rules forbid"	docs/spec/dimensions/DM11.md
+DM12	Ambient inputs in the domain	domainModelling	scored	Maintainability	Testability	primary	-	-	"makes the rule it feeds untestable"	docs/spec/dimensions/DM12.md
+DM12	Ambient inputs in the domain	domainModelling	scored	Reliability	Faultlessness	contributes	-	-	"lets two reads inside one operation disagree"	docs/spec/dimensions/DM12.md
+ED1	Handler temporal coupling	eventDriven	scored	Reliability	Fault tolerance	contributes	-	-	"no blocking remote HTTP/gRPC calls awaited inside a handler"	docs/spec/dimensions/ED1.md
+ED2	Event/command shape	eventDriven	scored	Maintainability	Modularity	contributes	-	-	"one owner of the decision"	docs/spec/dimensions/ED2.md
+ED3	Event naming	eventDriven	scored	Maintainability	Analysability	contributes	-	-	"a clarity nudge"	docs/spec/dimensions/ED3.md
+ED4	Outbox / dual-write	eventDriven	scored	Reliability	Fault tolerance	primary	-	-	"rather than a crash-unsafe dual write"	docs/spec/dimensions/ED4.md
+ES1	Fold determinism	eventSourcing	scored	Reliability	Faultlessness	primary	-	-	"replaying the same events always give the same state"	docs/spec/dimensions/ES1.md
+ES1	Fold determinism	eventSourcing	scored	Reliability	Recoverability	contributes	-	-	"replaying the same events always give the same state"	docs/spec/dimensions/ES1.md
+ES2	Immutable events	eventSourcing	scored	Security	Integrity	contributes	-	-	"lets stored history be rewritten"	docs/spec/dimensions/ES2.md
+ES3	PII in the event store	eventSourcing	scored	none	-	none	-	-	"a GDPR right-to-erasure risk" [none: legal compliance (GDPR right to erasure) of stored data; 25010:2023 has no privacy/compliance characteristic]	docs/spec/dimensions/ES3.md
+GD1	Unfinished & placeholder code	codeHealth	advisory	Functional suitability	Functional completeness	contributes	-	-	"Leftovers of unfinished code"	docs/spec/dimensions/GD1.md
+IC1	Incompleteness & stubs	codeHealth	scored	Functional suitability	Functional completeness	contributes	-	-	"Unfinished work recognised by the shape of the code"	docs/spec/dimensions/IC1.md
+IC1	Incompleteness & stubs	codeHealth	scored	Maintainability	Analysability	contributes	Security; Maintainability	CWE-561 (Maintainability); CWE-570 (Security, Maintainability)	"code disabled by a constant false condition"	docs/spec/dimensions/IC1.md
+M1	Documentation (README)	maturity	scored	Maintainability	Analysability	contributes	-	-	"whether it is substantive"	docs/spec/dimensions/M1.md
+M2	Architecture documentation	maturity	scored	Maintainability	Analysability	contributes	-	-	"key decisions (ADRs) and the high-level shape (C4/diagrams) are written down"	docs/spec/dimensions/M2.md
+M3	Folder & project structure	maturity	scored	Maintainability	Analysability	contributes	-	-	"production code and tests are set apart"	docs/spec/dimensions/M3.md
+M4	Documentation accuracy	maturity	scored	Maintainability	Analysability	contributes	-	-	"documentation describes the code that exists"	docs/spec/dimensions/M4.md
+P1	CI/CD gates	productionReadiness	scored	none	-	none	-	-	"an automated pipeline builds and tests every change" [none: development process: the CI pipeline, not the product]	docs/spec/dimensions/P1.md
+P2	Observability	productionReadiness	scored	Maintainability	Analysability	primary	-	-	"the code is diagnosable in production"	docs/spec/dimensions/P2.md
+P2	Observability	productionReadiness	scored	Reliability	Availability	contributes	-	-	"health checks"	docs/spec/dimensions/P2.md
+P3	Security & performance tooling	productionReadiness	scored	none	-	none	-	-	"presence, not runtime" [none: development process: tooling wired into the pipeline (presence, not runtime)]	docs/spec/dimensions/P3.md
+P4	Deployment & Rollback	productionReadiness	scored	Reliability	Recoverability	contributes	-	-	"safely reversible"	docs/spec/dimensions/P4.md
+P4	Deployment & Rollback	productionReadiness	scored	Flexibility	Installability	contributes	-	-	"releases are automated"	docs/spec/dimensions/P4.md
+P5	DR & Backup	productionReadiness	scored	Reliability	Recoverability	primary	-	-	"disaster recovery is planned and codified"	docs/spec/dimensions/P5.md
+P6	Release Hygiene	productionReadiness	scored	none	-	none	-	-	"a maintained changelog and explicit version stamping" [none: release-management process: changelog and version stamping]	docs/spec/dimensions/P6.md
+P7	Outbound HTTP resilience	productionReadiness	scored	Reliability	Fault tolerance	primary	Reliability	CWE-1088 (Reliability)	"so a failing dependency doesn't cascade"	docs/spec/dimensions/P7.md
+P8	Schema migrations	productionReadiness	scored	Maintainability	Modifiability	contributes	-	-	"go through versioned migrations"	docs/spec/dimensions/P8.md
+P9	Domain vs controller coverage	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"test coverage falls on the domain layer"	docs/spec/dimensions/P9.md
+P10	Library API & versioning	productionReadiness	scored	Maintainability	Reusability	primary	-	-	"so consumers can depend on it safely"	docs/spec/dimensions/P10.md
+P11	BDD / executable specs	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"executable Gherkin specifications"	docs/spec/dimensions/P11.md
+P12	CI test-gate honesty	productionReadiness	scored-in-standard; engine-reports-advisory	none	-	none	-	-	"Whether the CI gate executes the test inventory it appears to have" [none: development process: what the CI gate runs]	docs/spec/dimensions/P12.md
+PF1	Benchmark discipline	performance	scored	Performance efficiency	Time behaviour	contributes	-	-	"protects its performance with benchmarks"	docs/spec/dimensions/PF1.md
+PF1	Benchmark discipline	performance	scored	Performance efficiency	Resource utilization	contributes	-	-	"allocation/memory measurement"	docs/spec/dimensions/PF1.md
+PF2	Allocation hygiene	performance	scored-in-standard; engine-reports-advisory	Performance efficiency	Resource utilization	primary	-	-	"minimise allocations"	docs/spec/dimensions/PF2.md
+PF3	Async & latency hygiene	performance	scored	Performance efficiency	Time behaviour	primary	-	-	"kept from blocking a thread or event loop"	docs/spec/dimensions/PF3.md
+PF3	Async & latency hygiene	performance	scored	Reliability	Faultlessness	contributes	Reliability; Security	CWE-833 (Reliability, Security)	"can deadlock the very work it waits for"	docs/spec/dimensions/PF3.md
+R1	Type Safety	codeHealth	scored	Maintainability	(not fixed by the spec)	contributes	-	-	"typed TypeScript vs untyped JavaScript"	docs/spec/dimensions/R1.md
+R2	Cyclomatic Complexity	codeHealth	scored	Maintainability	Analysability	contributes	-	-	"cognitive complexity"	docs/spec/dimensions/R2.md
+R2	Cyclomatic Complexity	codeHealth	scored	Maintainability	Testability	contributes	-	-	"cyclomatic complexity"	docs/spec/dimensions/R2.md
+R3	Large Files	codeHealth	scored	Maintainability	Analysability	contributes	Maintainability	CWE-1080 (Maintainability)	"How many source files exceed the large-file threshold"	docs/spec/dimensions/R3.md
+R4	Test Coverage	productionReadiness	scored	Maintainability	Testability	contributes	-	-	"Static test reachability"	docs/spec/dimensions/R4.md
+R5	Dependency Freshness	productionReadiness	scored	Maintainability	Modifiability	contributes	-	-	"How outdated the npm dependencies are"	docs/spec/dimensions/R5.md
+R6	Tooling	productionReadiness	scored	none	-	none	-	-	"The presence of that wiring" [none: development process: tooling wired in scripts/CI (presence, not that it runs)]	docs/spec/dimensions/R6.md
+R7	Dead Code	codeHealth	scored	Maintainability	Analysability	contributes	Maintainability	CWE-561 (Maintainability)	"files that cannot be reached by following imports"	docs/spec/dimensions/R7.md
+R8	Dependency Hygiene	productionReadiness	scored	Flexibility	Installability	contributes	-	-	"packages the code imports"	docs/spec/dimensions/R8.md
+R8	Dependency Hygiene	productionReadiness	scored	Maintainability	Modifiability	contributes	-	-	"dependencies its package.json declares that the code does not use"	docs/spec/dimensions/R8.md
+R9	Circular Imports	architecture	scored	Maintainability	Modularity	primary	Maintainability	CWE-1047 (Maintainability)	"so they can only be understood and changed together"	docs/spec/dimensions/R9.md
+R9	Circular Imports	architecture	scored	Maintainability	Analysability	contributes	-	-	"so they can only be understood and changed together"	docs/spec/dimensions/R9.md
+R10	Code Duplication	codeHealth	scored	Maintainability	Modifiability	contributes	Maintainability	CWE-1041 (Maintainability)	"near-exact copy-pasted block"	docs/spec/dimensions/R10.md
+R11	Import Boundaries	architecture	scored	Maintainability	Modularity	primary	-	-	"respect the boundaries of the architecture layout"	docs/spec/dimensions/R11.md
+S1	Web-Security Posture	securityCompliance	scored	Security	(not fixed by the spec)	primary	-	-	"Transport security, security headers, secure cookies, input validation"	docs/spec/dimensions/S1.md
+SC1	Supply-chain hygiene	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Integrity	contributes	-	-	"a build resolves the same versions every time"	docs/spec/dimensions/SC1.md
+X1	Async correctness	codeHealth	scored	Reliability	Faultlessness	primary	Reliability; Security	CWE-833 (Reliability, Security)	"deadlock-prone blocking on tasks"	docs/spec/dimensions/X1.md
+X2	Cancellation propagation	codeHealth	scored	Performance efficiency	Resource utilization	contributes	-	-	"so their work can be cancelled"	docs/spec/dimensions/X2.md
+X3	Exception handling	codeHealth	scored	Reliability	Faultlessness	primary	Reliability; Security	CWE-390 (Reliability); CWE-252 (Reliability, Security); CWE-476 (Reliability)	"silently swallowed or rethrown with lost stack traces"	docs/spec/dimensions/X3.md
+X3	Exception handling	codeHealth	scored	Maintainability	Analysability	contributes	-	-	"rethrown with lost stack traces"	docs/spec/dimensions/X3.md
+X4	Structured logging	codeHealth	scored	Maintainability	Analysability	contributes	-	-	"message templates (queryable)"	docs/spec/dimensions/X4.md
+X5	Nullable reference types	codeHealth	scored	Reliability	Faultlessness	contributes	-	-	"the compiler's checks that a reference may be null"	docs/spec/dimensions/X5.md
+X6	Hand-rolled structured-format parsing	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	-	-	"a common source of silent data bugs"	docs/spec/dimensions/X6.md
+X7	Silent fallback defaults	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	Reliability	CWE-392 (Reliability)	"convert data errors into silent behavior changes"	docs/spec/dimensions/X7.md
+X8	JS interop contract	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"bindings resolve against the first-party JavaScript"	docs/spec/dimensions/X8.md
+X9	Subsumed condition operand	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"usually means a different condition was intended"	docs/spec/dimensions/X9.md
+X10	Duplicated predicate	codeHealth	scored-in-standard; engine-reports-advisory	Maintainability	Modifiability	contributes	-	-	"written out the same"	docs/spec/dimensions/X10.md
+X12	Unreachable branch	codeHealth	scored-in-standard; engine-reports-advisory	Maintainability	Analysability	contributes	Maintainability	CWE-561 (Maintainability)	"dead by construction"	docs/spec/dimensions/X12.md
+X12	Unreachable branch	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"can never run whatever the input"	docs/spec/dimensions/X12.md
+X13	Undrained process stream	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	Reliability; Security	CWE-833 (Reliability, Security)	"deadlocks once the child fills the unread pipe"	docs/spec/dimensions/X13.md
+X14	Bypassable address classification	securityCompliance	scored	Security	(not fixed by the spec)	primary	-	-	"can be walked past"	docs/spec/dimensions/X14.md
+X15	Unvalidated length from an untrusted reader	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Resistance	contributes	Security	CWE-789 (Security)	"lets the input choose the allocation"	docs/spec/dimensions/X15.md
+X16	Unfloored truncation loop	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	Reliability; Security	CWE-835 (Reliability, Security)	"a loop that never ends"	docs/spec/dimensions/X16.md
+X17	Uncapped recursion over a caller-supplied document	securityCompliance	scored-in-standard; engine-reports-advisory	Reliability	Availability	contributes	-	-	"cannot be caught and ends the process"	docs/spec/dimensions/X17.md
+X17	Uncapped recursion over a caller-supplied document	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Resistance	contributes	-	-	"lets the document's nesting choose the stack depth"	docs/spec/dimensions/X17.md
+X18	Disposal-pattern correctness	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	Reliability; Security; Performance efficiency	CWE-404 (Reliability, Security, Performance efficiency); CWE-772 (Reliability, Security, Performance efficiency)	"releasing what it created"	docs/spec/dimensions/X18.md
+X18	Disposal-pattern correctness	codeHealth	scored-in-standard; engine-reports-advisory	Performance efficiency	Resource utilization	contributes	-	-	"releasing what it created"	docs/spec/dimensions/X18.md
+X19	Unrestored process-global state	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"leaks the change to the rest of the process"	docs/spec/dimensions/X19.md
+X20	Mistyped argument guard	codeHealth	scored-in-standard; engine-reports-advisory	Maintainability	Analysability	contributes	-	-	"tells the caller a parameter was null when it provably was not"	docs/spec/dimensions/X20.md
+X21	Side-effecting pattern guard	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"on an arm that may not be selected"	docs/spec/dimensions/X21.md
+X22	Contradicted release guard	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	Reliability; Security	CWE-667 (Reliability, Security)	"lets a second caller past the exclusion"	docs/spec/dimensions/X22.md
+X23	Unguarded diagnostic materialisation	codeHealth	scored	Performance efficiency	Resource utilization	primary	-	-	"is built in full every time the call runs"	docs/spec/dimensions/X23.md
+X23	Unguarded diagnostic materialisation	codeHealth	scored	Performance efficiency	Time behaviour	contributes	-	-	"is built in full every time the call runs"	docs/spec/dimensions/X23.md
+X24	Document value interpolated into markup unescaped	securityCompliance	scored-in-standard; engine-reports-advisory	Security	Integrity	contributes	-	-	"can close that attribute and open another"	docs/spec/dimensions/X24.md
+X25	Inert configuration knob	codeHealth	scored-in-standard; engine-reports-advisory	Functional suitability	Functional correctness	contributes	-	-	"is the value the type actually uses"	docs/spec/dimensions/X25.md
+X26	Unsynchronised callback handoff	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	Reliability; Security	CWE-820 (Reliability, Security)	"used by both at the same time"	docs/spec/dimensions/X26.md
+X27	Collection changed while being enumerated	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	-	-	"the remaining items are never seen"	docs/spec/dimensions/X27.md
+X28	Index access outside its own emptiness guard	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	Security	CWE-129 (Security)	"reaches the index and fails"	docs/spec/dimensions/X28.md
+X29	Per-element action decided by a fixed element	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	-	-	"are all handled wrongly"	docs/spec/dimensions/X29.md
+X30	Support guard that admits what it rejects	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	contributes	-	-	"says what its author meant"	docs/spec/dimensions/X30.md
+X31	Test-only surface in a production module	codeHealth	scored-in-standard; engine-reports-advisory	Maintainability	Modularity	contributes	-	-	"becomes part of the module's contract for every caller"	docs/spec/dimensions/X31.md
+X32	Type resolved by simple name across every loaded assembly	codeHealth	scored-in-standard; engine-reports-advisory	Reliability	Faultlessness	primary	-	-	"the same name can resolve to a different type on the next run"	docs/spec/dimensions/X32.md
