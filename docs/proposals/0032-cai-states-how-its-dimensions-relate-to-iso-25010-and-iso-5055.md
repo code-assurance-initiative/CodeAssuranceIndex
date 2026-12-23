@@ -8,7 +8,7 @@
   produces CAI evidence, the proposer's included. He is also the acting maintainer, i.e. the decider
   ([decision 0011](../decisions/0011-interim-pragmatic-governance.md)).
 - **Moves scores:** no. The page is informative; no definition, weight or rubric changes.
-- **Status:** Proposed
+- **Status:** Accepted by [decision 0032](../decisions/0032-cai-states-how-its-dimensions-relate-to-iso-25010-and-iso-5055.md)
 
 ## Problem
 
