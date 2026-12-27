@@ -33,6 +33,13 @@ persuasion, forked. This is written down so the weakness — one conflicted pers
 papered over, and so the interim state cannot quietly become permanent: at each year's turn the acting maintainer
 re-states here whether it still applies and why the group does not yet exist.
 
+**Restated on 2026-12-27, for the turn to 2027.** The interim rule still applies. The group does not exist yet because
+the acting maintainer does not have the network to put one together alone. So it is now sought in the open: first among
+public bodies and the communities that own software together, who are meant to hold most of the seats
+([below](#the-steering-group-being-formed)), and among people who know software quality and have no tie to the
+maintainer's products. The aim is that they take the standard over, not that they advise its maintainer. Anyone who wants
+to take part can say so in an [issue](https://github.com/code-assurance-initiative/CodeAssuranceIndex/issues).
+
 ## What holds in the meantime
 
 These are mechanical, and they work whether anyone behaves well or not:
