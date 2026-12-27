@@ -86,6 +86,7 @@ public sealed class SitePublishHostedServiceTests
             .AddSingleton(store)
             .AddSingleton<ISiteSyndication>(new EmptySite())
             .AddSingleton(memory)
+            .AddSingleton(new Cai.Scoring.RubricCatalogStore(TestRubrics.Root))
             .AddSingleton(SuiteClock.Frozen)
             .AddSingleton<ILogger<SitePublishService>>(NullLogger<SitePublishService>.Instance)
             .AddScoped<SitePublishService>()

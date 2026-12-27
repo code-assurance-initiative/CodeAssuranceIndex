@@ -35,8 +35,9 @@ public sealed class IslandContractTests
         Assert.Equal(23, pages.Count);
         Assert.Equal(
             [
-                "cai-band-scale", "cai-cut-board", "cai-figure-band", "cai-kind-panels", "cai-language-board",
-                "cai-lens-gauges", "cai-link-cards", "cai-overview", "cai-share-bars", "cai-survey-list", "cai-trend",
+                "cai-cut-board", "cai-figure-areas", "cai-figure-band", "cai-figure-bars", "cai-figure-checks", "cai-figure-facts",
+                "cai-figure-history", "cai-figure-place", "cai-figure-scale", "cai-figure-scores", "cai-kind-panels", "cai-language-board",
+                "cai-link-cards", "cai-overview", "cai-share-bars", "cai-survey-list", "cai-trend",
             ],
             tags);
     }
@@ -160,7 +161,12 @@ public sealed class IslandContractTests
         var records = Corpus();
         var pages = new List<SurveyPage>();
 
-        pages.AddRange(records.Select(SurveyPageBuilder.Build).OfType<SurveyPage>());
+        // The figures of a survey need the rules it was scored under and enough projects in its language to be compared with.
+        var rules = new RubricCatalog { Dimensions = [new CatalogDimension { Id = "D1", Name = "Complexity", Lens = "codeHealth", WhatItMeasures = "How tangled it is." }] };
+        List<SurveyRecord> field = [.. records, Record("psf", "requests", "csharp", 50, false),
+            .. Enumerable.Range(0, SurveyPeers.Fewest).Select(i => Record("crowd", $"p-{i}", "csharp", 30 + i, false))];
+        var peers = SurveyPeers.Of(field, TakenAt);
+        pages.AddRange(records.Select(r => SurveyPageBuilder.Build(r, ProducerListing.Published, peers, rules)).OfType<SurveyPage>());
         pages.Add(SurveyIndexBuilder.Build(records, TakenAt));
         pages.AddRange(SurveyCorpus.Fields(records).Select(FieldGuideBuilder.Build).OfType<SurveyPage>());
         pages.Add(CorpusSheetBuilder.Build(records, TakenAt, History()));
@@ -210,14 +216,14 @@ public sealed class IslandContractTests
             {
                 Cai = cai,
                 Band = "Adequate",
-                Lenses = [new DeliveryLens { Lens = "codeHealth", Score = cai, Band = "Adequate" }],
+                Lenses = [new DeliveryLens { Lens = "codeHealth", Score = cai, Band = "Adequate", Weight = 1, Contribution = cai }],
             },
             Evidence = new EvidenceBundle
             {
                 RubricVersion = "rubric-2026.08.15",
                 Commit = "3f9a1c2",
                 ProductionLoc = 1500,
-                Dimensions = [new DimensionScore("D1", "code-quality", 7.5, 0.95)],
+                Dimensions = [new DimensionScore("D1", "code-quality", 3.5, 0.95)],
                 SecurityReading = new SecurityReading
                 {
                     VulnMeasurable = true,

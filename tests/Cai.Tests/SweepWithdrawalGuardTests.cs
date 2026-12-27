@@ -131,7 +131,7 @@ public sealed class SweepWithdrawalGuardTests : IDisposable
 
     private static Task<SiteSweep> Sweep(IRegistryStore store, ISiteSyndication site, SiteSweepMemory? memory = null) =>
         new SitePublishService(
-            store, site, memory ?? new SiteSweepMemory(), new FrozenClock(Now),
+            store, site, memory ?? new SiteSweepMemory(), new RubricCatalogStore(TestRubrics.Root), new FrozenClock(Now),
             NullLogger<SitePublishService>.Instance)
             .SweepAsync(TestContext.Current.CancellationToken);
 

@@ -101,7 +101,7 @@ public sealed class SurveyPageReportsTests
 
         Assert.Equal(
             ["The project's source repository", "The full report by Watchdog", "Measured by Watchdog",
-             "How this project compares", "Verify this score yourself"],
+             "How this project compares", "Verify this score yourself", "Measure your own project"],
             labels);
     }
 
@@ -112,7 +112,7 @@ public sealed class SurveyPageReportsTests
         var cards = Cards(Record(Delivery(Watchdog, "2026-10-01T10:00:00Z")));
 
         Assert.Equal(
-            ["The project's source repository", "How this project compares", "Verify this score yourself"],
+            ["The project's source repository", "How this project compares", "Verify this score yourself", "Measure your own project"],
             cards.Select(c => c.Label).ToList());
     }
 
