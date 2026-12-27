@@ -52,7 +52,7 @@ public sealed class HttpSiteSyndication : ISiteSyndication
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        var body = new PushBody(page.Title, page.Title, page.MetaDescription, page.Node);
+        var body = new PushBody(page.Title, page.Title, page.MetaDescription, page.Node, page.Listed);
         using var response = await _http
             .PutAsJsonAsync($"{Base}/{page.Path}", body, Json, cancellationToken)
             .ConfigureAwait(false);
@@ -116,7 +116,8 @@ public sealed class HttpSiteSyndication : ISiteSyndication
         string Title,
         string MetaTitle,
         string MetaDescription,
-        [property: JsonPropertyName("node")] IReadOnlyDictionary<string, object?> Node);
+        [property: JsonPropertyName("node")] IReadOnlyDictionary<string, object?> Node,
+        bool Listed);
 
     private sealed record PushResult(bool Changed);
 

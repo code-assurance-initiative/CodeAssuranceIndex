@@ -49,6 +49,19 @@ public sealed class HttpSiteSyndicationTests
         Assert.Equal("section", body.GetProperty("node").GetProperty("type").GetString());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_site_is_told_whether_search_engines_are_pointed_to_the_page(bool listed)
+    {
+        var site = new RecordingSite(HttpStatusCode.OK, """{"changed":true}""");
+
+        await Syndication(site).PublishAsync(Page with { Listed = listed }, Ct);
+
+        var body = JsonDocument.Parse(Assert.Single(site.Requests).Body!).RootElement;
+        Assert.Equal(listed, body.GetProperty("listed").GetBoolean());
+    }
+
     [Fact]
     public async Task An_unchanged_page_says_so()
     {

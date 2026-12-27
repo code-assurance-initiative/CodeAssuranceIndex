@@ -18,4 +18,11 @@ public sealed record SurveyPage(
     string Path,
     string Title,
     string MetaDescription,
-    IReadOnlyDictionary<string, object?> Node);
+    IReadOnlyDictionary<string, object?> Node)
+{
+    /// <summary>
+    /// Whether search engines are pointed to this page. False asks them not to list it and leaves it out of the
+    /// site's sitemap; the page is still public at its address and linked from the pages around it.
+    /// </summary>
+    public bool Listed { get; init; } = true;
+}
