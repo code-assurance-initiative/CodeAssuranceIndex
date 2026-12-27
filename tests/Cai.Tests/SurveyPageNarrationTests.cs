@@ -30,7 +30,7 @@ public sealed class SurveyPageNarrationTests
         var json = Json(Page(new DeliveryNarration
         {
             SystemOverview = "## The shape of it\n\nA payments checkout API in C#.",
-            Changelog = "- Duplication fell in the cart\n- Test coverage rose",
+            Changelog = "## Notable commits\n\n- Duplication fell in the cart\n- Test coverage rose",
         }));
 
         Assert.Contains("What this system is", json, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class SurveyPageNarrationTests
         var json = Json(Page(new DeliveryNarration
         {
             SystemOverview = "A payments API.",
-            Changelog = "- It moved",
+            Changelog = "## Notable commits\n\n- It moved",
         }));
 
         var lenses = json.IndexOf("cai-lens-gauges", StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public sealed class SurveyPageNarrationTests
         var json = Json(Page(new DeliveryNarration
         {
             SystemOverview = "<script>alert(1)</script>",
-            Changelog = "- [x](javascript:alert(1))",
+            Changelog = "## Notable commits\n\n- [x](javascript:alert(1))",
         }));
 
         Assert.DoesNotContain("<script>", json, StringComparison.OrdinalIgnoreCase);
@@ -143,7 +143,7 @@ public sealed class SurveyPageNarrationTests
         var json = Json(Page(new DeliveryNarration
         {
             SystemOverview = "## What service-0 is\n\nA payments API.",
-            Changelog = "# Health changelog\n\n- It moved",
+            Changelog = "# Health changelog\n\n## Notable commits\n\n- It moved",
         }));
 
         Assert.DoesNotContain("What service-0 is", json, StringComparison.Ordinal);
@@ -179,7 +179,7 @@ public sealed class SurveyPageNarrationTests
         var json = Json(Page(new DeliveryNarration
         {
             SystemOverview = "A payments API.",
-            Changelog = "- It moved",
+            Changelog = "## Notable commits\n\n- It moved",
         }));
 
         Assert.Contains(Attribution, json, StringComparison.Ordinal);
