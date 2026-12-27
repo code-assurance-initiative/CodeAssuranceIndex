@@ -163,6 +163,8 @@ public sealed class FieldGuideTests
 
         Assert.Equal(["all"], Lists(Guide(0)));
         Assert.Equal(2, Lists(Guide(25)).Count);
+        Assert.Contains("A well-known Rust project\"", Json(Guide(1)), StringComparison.Ordinal);
+        Assert.Contains("The best-known Rust projects\"", Json(Guide(2)), StringComparison.Ordinal);
 
         var lists = Lists(Guide(40));
         Assert.Equal("all", lists[1]);
