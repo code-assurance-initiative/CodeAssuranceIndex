@@ -101,6 +101,9 @@ move a score for unchanged evidence mints a new rubric version (see
   the per-user inotify limit.
 
 ### Governance
+- **The comment period runs again** ([decision 0039](docs/decisions/0039-the-comment-period-runs-again.md)): after each decision, 30 days
+  for a change that moves a score and 14 otherwise. The decisions whose period was paused by decision 0019, or never held because
+  of it, are open for comment to 2027-01-26. Moves no score.
 - **A definition says what is measured and how it is scored, never how an engine finds it** ([decision 0024](docs/decisions/0024-a-definition-says-what-not-how.md)).
   A dimension's definition states the property, its unit, denominator, thresholds, score curve, population and what
   the result is not, never how an engine finds it (its method, a tool as the means, one language's syntax for a
