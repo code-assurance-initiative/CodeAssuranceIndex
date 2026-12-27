@@ -79,8 +79,8 @@ public static class FieldGuideBuilder
                 totalLoc > 0 ? PageNodes.Stat(PageProse.Compact(totalLoc), "lines in total") : null),
 
             known.Count == 0 ? null : PageNodes.Section(null, "best-known",
-                PageNodes.Heading(2, $"The best-known {name} projects"),
-                PageNodes.RichText(PageProse.Paragraph("Chosen by their stars on GitHub, never by their score.")),
+                PageNodes.Heading(2, known.Count == 1 ? $"A well-known {name} project" : $"The best-known {name} projects"),
+                PageNodes.RichText(PageProse.Paragraph("By stars on GitHub, among the codebases measured here. The score has no part in who is on it.")),
                 PageNodes.Widget("cai-figure-scores", ("data", JsonSerializer.Serialize(known.Take(BestKnownFirst))))),
 
             // The codebases, with the shape of the field drawn over them and a way through them.
