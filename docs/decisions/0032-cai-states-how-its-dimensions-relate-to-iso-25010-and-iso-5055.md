@@ -51,3 +51,25 @@ On the merge of this pull request, after the check of answer 1:
 
 Nothing that this decision adopts. Until the check is recorded on this pull request, the pull request is not merged and the page is
 not published.
+
+## The check of answer 1, 2026-12-27
+
+Both standards were bought, and the page and its table were checked against them.
+
+- **ISO/IEC 25010:2023, clause 3:** all nine characteristics and forty sub-characteristics match by name and grouping. One mapping
+  was missing. The accessibility dimensions (AC1-AC6 and AXR1) now also contribute to user assistance, because the 2023 edition
+  splits the earlier "accessibility" into inclusivity and user assistance, and its note names accessibility rules as a way to
+  reach the latter.
+- **ISO/IEC 5055:2021, clauses 6 and 7:** the lists taken from MITRE's view 1305 were not the standard's. They are now the
+  standard's own:
+
+  | Characteristic | Before | Now | Added | Removed |
+  |---|---|---|---|---|
+  | Reliability | 73 | 74 | CWE-391 | none |
+  | Security | 78 | 73 | CWE-1057 | CWE-624, 764, 833, 917, 1058, 1096 |
+  | Performance efficiency | 18 | 18 | none | none |
+  | Maintainability | 28 | 29 | CWE-1121 | none |
+
+- **Rows that changed because of it:** D1 and R2 count CWE-1121. X3 and D17 count CWE-391. PF3, X1 and X13 count CWE-833 under
+  Reliability only.
+- No definition, weight or score changed.

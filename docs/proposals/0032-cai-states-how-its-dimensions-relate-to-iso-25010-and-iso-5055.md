@@ -38,8 +38,9 @@ makes it, checked by nobody.
    PF1 (benchmarks in the repository) and P4 (deployment and rollback configuration) contribute, and P1, P3, P6, P12 and R6
    (pipeline and tooling) map to none.
 4. **A 5055 link is a match of weakness to weakness.** No dimension page names a CWE id. An id is given only where the page
-   describes the weakness the CWE entry defines, and a near miss gets no id (for example D1 and CWE-1121, which is not on the
-   5055 lists).
+   describes the weakness the CWE entry defines, and a near miss gets no id (for example AX4, the direction dependencies point
+   in, and CWE-1054, a call that skips layers). *Corrected on 2026-12-27:* the example was D1 and CWE-1121, said not to be on
+   the 5055 lists. It is on the standard's list for maintainability, though not in MITRE's view, so D1 and R2 now carry it.
 5. **The specification index lists the page.** When a dimension page is added or its property changes, its row here changes in the
    same pull request.
 

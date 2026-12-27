@@ -21,9 +21,9 @@ they contribute and are never primary.
 - Input: the 146 dimension pages in `docs/spec/dimensions/` of the CAI repository (rubric catalog `rubric-2026.11.7` defines 162 dimensions; the 16 without a page are listed at the end and are **not mapped**).
 - **Scored** means the page says `Scored: yes` and nothing else (107 dimensions). **Not scored today** covers the 38 pages whose status reads "yes in the standard (the catalog does not declare it advisory); the one existing engine reports it advisory, so no published score includes it", and GD1, whose page says "yes, advisory" (published 0-10, never folded). In the tables these are listed separately so no claim about published CAI numbers rests on them.
 - **primary**: the dimension's own page states the property in words that match the sub-characteristic's definition (for example "hard to test and change" → Testability, Modifiability). **contributes**: the measured thing bears on the sub-characteristic but the page does not state it as the purpose, or the dimension measures a proxy (presence of a practice, tests of the product rather than the product). In the lists below a trailing `*` marks "contributes".
-- `(not fixed by the spec)` as sub-characteristic: the page plainly measures Security, but neither the page nor the public 25010 definitions settle *which* security sub-characteristic (headers, hardening, SAST mixtures). These are counted under Security only.
-- Every justification in [iso-alignment.tsv](iso-alignment.tsv) is a quotation from the page itself; a script checked that every quoted phrase occurs in its page (whitespace normalised) and that every CWE id listed is a member of the ISO 5055 weakness lists as MITRE publishes them.
-- **5055 links are by weakness match, not by citation.** No dimension page names a CWE id. D29 says it counts weaknesses "of a recognised kind (for example one listed in CWE or the OWASP Top Ten)" and names examples by description. A CWE id is given only where the page describes the same weakness the CWE entry defines (e.g. X16 "a loop that never ends" → CWE-835 Loop with Unreachable Exit Condition). Where the page describes something near but not the same, no CWE is given and the case is listed under open questions. A 5055 measure counts *all* occurrences of *all* its CWEs using the detection patterns of the standard's text (paywalled); a CAI dimension that counts one of those weaknesses with its own rules is evidence about that weakness, **not** a conformant 5055 measure.
+- `(not fixed by the spec)` as sub-characteristic: the page plainly measures Security, but neither the page nor the 25010 definitions settle *which* security sub-characteristic (headers, hardening, SAST mixtures). These are counted under Security only.
+- Every justification in [iso-alignment.tsv](iso-alignment.tsv) is a quotation from the page itself; a script checked that every quoted phrase occurs in its page (whitespace normalised) and that every CWE id listed is on the list of that characteristic in ISO/IEC 5055:2021 itself (its clauses 6 and 7).
+- **5055 links are by weakness match, not by citation.** No dimension page names a CWE id. D29 says it counts weaknesses "of a recognised kind (for example one listed in CWE or the OWASP Top Ten)" and names examples by description. A CWE id is given only where the page describes the same weakness the CWE entry defines (e.g. X16 "a loop that never ends" → CWE-835 Loop with Unreachable Exit Condition). Where the page describes something near but not the same, no CWE is given. A 5055 measure counts *all* occurrences of *all* its CWEs using the detection patterns in the standard's own text (clause 8); a CAI dimension that counts one of those weaknesses with its own rules is evidence about that weakness, **not** a conformant 5055 measure.
 
 ## ISO/IEC 25010:2023: coverage per characteristic and sub-characteristic
 
@@ -43,7 +43,7 @@ they contribute and are never primary.
 | Interaction capability | User error protection | — | — | 0 / 0  **GAP** |
 | Interaction capability | User engagement | — | — | 0 / 0  **GAP** |
 | Interaction capability | Inclusivity | AC1, AC2, AC3, AC4, AC5, AC6 | AXR1 | 7 / 0 |
-| Interaction capability | User assistance | — | — | 0 / 0  **GAP** |
+| Interaction capability | User assistance | AC1*, AC2*, AC3*, AC4*, AC5*, AC6* | AXR1* | 0 / 7 |
 | Interaction capability | Self-descriptiveness | — | — | 0 / 0  **GAP** |
 | Reliability | Faultlessness | AX1, AX2, AX9*, D17*, DM5*, DM9*, DM11, DM12*, ES1, PF3*, X1, X3, X5* | X6, X7, X8*, X9*, X12*, X13, X16, X18*, X19*, X21*, X22, X26*, X27, X28, X29, X30*, X32 | 15 / 15 |
 | Reliability | Availability | P2* | X17* | 0 / 2 |
@@ -95,7 +95,7 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
 - **Safety** (operational constraint, risk identification, fail safe, hazard warning, safe integration): no dimension. CAI has no functional-safety lens.
 - **Functional suitability**: only proxies. GD1 and IC1 (unfinished code) contribute to functional completeness and X25 (inert configuration knob) to functional correctness. CAI does not, and from code alone cannot, judge whether functions meet their requirements; functional appropriateness is not touched.
 - **Performance efficiency / Capacity**: no dimension. Time behaviour and resource utilization are covered only by code-hygiene readings (PF2, PF3, X2, X18, X23) and by benchmark presence (PF1); nothing measures actual response time or throughput.
-- **Interaction capability**: only inclusivity (the accessibility lens, AC1-AC6, AXR1) and, secondarily, operability (AC4). Appropriateness recognizability, learnability, user error protection, user engagement, user assistance and self-descriptiveness: no dimension.
+- **Interaction capability**: only what the accessibility lens reads (AC1-AC6, AXR1): inclusivity, with contributions to user assistance (the 2023 edition splits the earlier "accessibility" into these two) and, from AC4, to operability. Appropriateness recognizability, learnability, user error protection, user engagement and self-descriptiveness: no dimension.
 - **Reliability / Availability**: only contributions (P2 health checks, X17 process-ending stack overflow); no dimension measures uptime or redundancy. Recoverability rests on P5 (primary), with ES1 and P4 contributing.
 - **Flexibility**: adaptability and replaceability have no dimension; scalability only via AX9 (read-replica routing); installability only via proxies (AXB1, AXB2, P4, R8).
 - **Security / Non-repudiation**: only C3 (audit trail) contributes. Authenticity has no primary dimension (AXA1 and D36 contribute); no page measures authentication strength itself.
@@ -103,12 +103,13 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
 
 ## ISO/IEC 5055:2021: coverage per characteristic
 
-### Reliability: 12 of 73 weaknesses in the list touched
+### Reliability: 13 of 74 weaknesses in the list touched
 
 - Scored dimensions: AX2, D17, P7, PF3, X1, X3
 - Not scored today: X13, X16, X18, X22, X26, X7
   - CWE-252 Unchecked Return Value: X3
   - CWE-390 Detection of Error Condition Without Action: D17, X3
+  - CWE-391 Unchecked Error Condition: D17, X3
   - CWE-392 Missing Report of Error Condition: X7 (not scored)
   - CWE-404 Improper Resource Shutdown or Release: X18 (not scored)
   - CWE-476 NULL Pointer Dereference: X3
@@ -121,10 +122,10 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
   - CWE-1088 Synchronous Access of Remote Resource without Timeout: P7
 - Not covered by any page (61; a child CWE is listed here unless a page describes it, even when its parent is touched): CWE-119, CWE-120, CWE-123, CWE-125, CWE-130, CWE-131, CWE-170, CWE-194, CWE-195, CWE-196, CWE-197, CWE-248, CWE-366, CWE-369, CWE-394, CWE-401, CWE-415, CWE-416, CWE-424, CWE-456, CWE-457, CWE-459, CWE-480, CWE-484, CWE-543, CWE-562, CWE-595, CWE-597, CWE-662, CWE-665, CWE-672, CWE-681, CWE-682, CWE-703, CWE-704, CWE-758, CWE-764, CWE-775, CWE-786, CWE-787, CWE-788, CWE-805, CWE-821, CWE-822, CWE-823, CWE-824, CWE-825, CWE-908, CWE-1045, CWE-1051, CWE-1058, CWE-1066, CWE-1070, CWE-1077, CWE-1079, CWE-1082, CWE-1083, CWE-1087, CWE-1096, CWE-1097, CWE-1098
 
-### Security: 19 of 78 weaknesses in the list touched
+### Security: 18 of 73 weaknesses in the list touched
 
-- Scored dimensions: AX2, C3, D13, D28, D29, IC1, PF3, X1, X3
-- Not scored today: X13, X15, X16, X18, X22, X26, X28
+- Scored dimensions: AX2, C3, D13, D28, D29, IC1, X3
+- Not scored today: X15, X16, X18, X22, X26, X28
   - CWE-22 Improper Limitation of a Pathname to a Restricted Directory: D29
   - CWE-77 Improper Neutralization of Special Elements used in a Command: D29
   - CWE-79 Improper Neutralization of Input During Web Page Generation: D29
@@ -142,9 +143,8 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
   - CWE-789 Memory Allocation with Excessive Size Value: X15 (not scored)
   - CWE-798 Use of Hard-coded Credentials: D13, D28
   - CWE-820 Missing Synchronization: X26 (not scored)
-  - CWE-833 Deadlock: PF3, X1, X13 (not scored)
   - CWE-835 Loop with Unreachable Exit Condition: X16 (not scored)
-- Not covered by any page (59; a child CWE is listed here unless a page describes it, even when its parent is touched): CWE-23, CWE-36, CWE-78, CWE-88, CWE-90, CWE-91, CWE-99, CWE-119, CWE-120, CWE-123, CWE-125, CWE-130, CWE-131, CWE-134, CWE-194, CWE-195, CWE-196, CWE-197, CWE-366, CWE-369, CWE-401, CWE-415, CWE-416, CWE-424, CWE-434, CWE-456, CWE-457, CWE-477, CWE-480, CWE-502, CWE-543, CWE-564, CWE-571, CWE-606, CWE-611, CWE-624, CWE-643, CWE-652, CWE-662, CWE-665, CWE-672, CWE-681, CWE-682, CWE-732, CWE-764, CWE-775, CWE-783, CWE-786, CWE-787, CWE-788, CWE-805, CWE-821, CWE-822, CWE-823, CWE-824, CWE-825, CWE-917, CWE-1058, CWE-1096
+- Not covered by any page (55; a child CWE is listed here unless a page describes it, even when its parent is touched): CWE-23, CWE-36, CWE-78, CWE-88, CWE-90, CWE-91, CWE-99, CWE-119, CWE-120, CWE-123, CWE-125, CWE-130, CWE-131, CWE-134, CWE-194, CWE-195, CWE-196, CWE-197, CWE-366, CWE-369, CWE-401, CWE-415, CWE-416, CWE-424, CWE-434, CWE-456, CWE-457, CWE-477, CWE-480, CWE-502, CWE-543, CWE-564, CWE-571, CWE-606, CWE-611, CWE-643, CWE-652, CWE-662, CWE-665, CWE-672, CWE-681, CWE-682, CWE-732, CWE-775, CWE-783, CWE-786, CWE-787, CWE-788, CWE-805, CWE-821, CWE-822, CWE-823, CWE-824, CWE-825, CWE-1057
 
 ### Performance efficiency: 2 of 18 weaknesses in the list touched
 
@@ -154,9 +154,9 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
   - CWE-772 Missing Release of Resource after Effective Lifetime: X18 (not scored)
 - Not covered by any page (16; a child CWE is listed here unless a page describes it, even when its parent is touched): CWE-401, CWE-424, CWE-775, CWE-1042, CWE-1043, CWE-1046, CWE-1049, CWE-1050, CWE-1057, CWE-1060, CWE-1067, CWE-1072, CWE-1073, CWE-1089, CWE-1091, CWE-1094
 
-### Maintainability: 6 of 28 weaknesses in the list touched
+### Maintainability: 7 of 29 weaknesses in the list touched
 
-- Scored dimensions: D17, D4, D5, IC1, R10, R3, R7, R9
+- Scored dimensions: D1, D17, D4, D5, IC1, R10, R2, R3, R7, R9
 - Not scored today: AX3, X12
   - CWE-561 Dead Code: D17, IC1, R7, X12 (not scored)
   - CWE-570 Expression is Always False: IC1
@@ -164,6 +164,7 @@ Distinct dimensions per characteristic (any strength, scored or not): Functional
   - CWE-1047 Modules with Circular Dependencies: AX3 (not scored), D5, R9
   - CWE-1080 Source Code File with Excessive Number of Lines of Code: R3
   - CWE-1085 Invokable Control Element with Excessive Volume of Commented-out Code: D17
+  - CWE-1121 Excessive McCabe Cyclomatic Complexity Value: D1, R2
 - Not covered by any page (22; a child CWE is listed here unless a page describes it, even when its parent is touched): CWE-407, CWE-478, CWE-480, CWE-484, CWE-571, CWE-783, CWE-1045, CWE-1048, CWE-1051, CWE-1052, CWE-1054, CWE-1055, CWE-1062, CWE-1064, CWE-1074, CWE-1075, CWE-1079, CWE-1084, CWE-1086, CWE-1087, CWE-1090, CWE-1095
 
 
@@ -173,8 +174,8 @@ The rubric catalog `rubrics/rubric-2026.11.7/rubric-catalog.json` defines 16 dim
 
 ## Sources
 
-- ISO/IEC 25010:2023 characteristics and sub-characteristics (names and short definitions): iso25000.com, "ISO/IEC 25010", pages https://iso25000.com/index.php/en/iso-25000-standards/iso-25010 and the paginated views `?start=1` to `?start=5` of the same URL (functional suitability through safety). Secondary source; it does not state the edition.
-- ISO/IEC 25010:2023 edition 2.0, published 2023-11-15, "composed of nine characteristics": IEC webstore, https://webstore.iec.ch/en/publication/90024 . ISO's own page https://www.iso.org/standard/78176.html returned HTTP 403 to automated fetches.
-- ISO/IEC 5055:2021 identity and its four characteristics (Security, Reliability, Performance Efficiency, Maintainability), and that OMG's ASCQM was adopted by ISO as 5055 and is identical: CISQ, "Software Quality Standards – ISO 5055", https://www.it-cisq.org/standards/code-quality-standards/
-- The 5055 weakness lists per characteristic: MITRE CWE, view 1305 "CISQ Quality Measures (2020)", https://cwe.mitre.org/data/definitions/1305.html , with groupings CWE-1306 Reliability, CWE-1307 Maintainability, CWE-1308 Security, CWE-1309 Efficiency (https://cwe.mitre.org/data/definitions/1306.html … /1309.html). Read from the CWE 5.1 XML catalog, https://cwe.mitre.org/data/xml/cwec_latest.xml.zip ; membership includes each parent's children within view 1305. MITRE's reference for the view is CISQ/OMG, Automated Source Code Quality Measures (2020), https://www.omg.org/spec/ASCQM/
+- **The standards themselves.** ISO/IEC 25010:2023 (edition 2, 2023-11): the nine characteristics and forty sub-characteristics, by name and grouping, checked against clause 3. ISO/IEC 5055:2021: the four weakness lists, checked against clauses 6 and 7. Both were bought and read for this page on 2026-12-27, as [decision 0032](../decisions/0032-cai-states-how-its-dimensions-relate-to-iso-25010-and-iso-5055.md) asks. The page gives names, CWE ids and counts only, never the standards' text.
+- **How ISO/IEC 5055 counts.** Reliability 74, Security 73, Performance efficiency 18 and Maintainability 29: 194 places on the four lists, held by 137 different weaknesses. The standard states 19 for Performance efficiency, because its clause 7.2 lists CWE-1060 twice. Its table for Security (6.7) also prints CWE-917, which clause 7.4 does not have; the 73 it states is the count without it, and this page follows clause 7.4.
+- **Where MITRE's view differs.** Earlier drafts of this page took the lists from MITRE's CWE view 1305, "CISQ Quality Measures (2020)", https://cwe.mitre.org/data/definitions/1305.html (CWE 5.1). Against the standard it lacks CWE-1121 (Maintainability), CWE-391 (Reliability) and CWE-1057 (Security), and it has six more under Security: CWE-624, CWE-764, CWE-833, CWE-917, CWE-1058 and CWE-1096. A reader who counts from MITRE's view gets other totals than this page.
+- Public pages that describe the standards, for a reader without a copy: https://iso25000.com/index.php/en/iso-25000-standards/iso-25010 (25010; it does not state the edition), https://webstore.iec.ch/en/publication/90024 (25010:2023, edition 2.0) and https://www.it-cisq.org/standards/code-quality-standards/ (5055, and that it is OMG's ASCQM, https://www.omg.org/spec/ASCQM/ , adopted by ISO).
 - CAI: `docs/spec/README.md`, `docs/spec/cai-scoring.md` (lenses, categories, advisory vs scored), `docs/spec/dimensions/*.md` (146 pages), `rubrics/rubric-2026.11.7/rubric-catalog.json`.
