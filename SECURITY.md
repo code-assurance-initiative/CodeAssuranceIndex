@@ -32,6 +32,6 @@ The interesting surface is not the website. It is:
 
 ## Supported versions
 
-The standard is pre-1.0 and currently held still while governance is formed
+The standard is pre-1.0, and its governance is still being formed
 ([GOVERNANCE.md](docs/GOVERNANCE.md)). Fixes land on `main`; there are no maintained release
 branches yet.

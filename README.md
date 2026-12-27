@@ -1,6 +1,9 @@
 # CAI — the Code Assurance Index
 
-**An open, reproducible 0–100 standard for the health of a C#/.NET codebase. Same code in, same score out.**
+**An open, reproducible 0–100 standard for the health of a codebase. Same code in, same score out.**
+
+The languages it counts are listed in [docs/spec/production-code.md](docs/spec/production-code.md#production-lines). It
+began with C#/.NET, and the reference scorer in this repository is written in C#.
 
 This repository is the home of the CAI standard: the website (codeassuranceindex.info) and — over time — the reference
 implementation that lets anyone compute and verify the number.

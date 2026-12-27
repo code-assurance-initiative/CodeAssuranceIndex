@@ -554,7 +554,7 @@ app.MapGet("/llms.txt", [AllowAnonymous] (RubricCatalogStore store) =>
     var text =
 $@"# CAI — the Code Assurance Index
 
-> CAI is an open, reproducible 0–100 standard for the health of a C#/.NET codebase. Same evidence in, same score out — a measurement anyone can verify, not an opinion. The method is open and free; the independent, signed survey (the deductions and what to do about them) is a service from a producer, such as Assure (https://assure.canine.dev), built on the Canine Code Analyzer.
+> CAI is an open, reproducible 0–100 standard for the health of a codebase. Same evidence in, same score out — a measurement anyone can verify, not an opinion. The method is open and free; the independent, signed survey (the deductions and what to do about them) is a service from a producer, such as Assure (https://assure.canine.dev), built on the Canine Code Analyzer.
 
 The score is deterministic: identical evidence under the same rubric version always folds to the same number. The weights ship in the evidence, so anyone can reproduce — or falsify — a published CAI with no access to the analyzer. That is the difference from an LLM (a different answer each run) and from a secret proprietary score (uncheckable).
 

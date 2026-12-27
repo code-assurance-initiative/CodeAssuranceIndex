@@ -12,9 +12,10 @@ rules then becomes a [proposal](docs/proposals/), and takes effect only through 
 [decision](docs/decisions/).
 A rule change is not a code change: it moves every score already published under the version it
 lands in, which is why score-moving changes mint a new rubric version
-([ADR-0004](docs/adr/0004-versioned-frozen-rubrics.md)) and why the standard is currently **held
-still** while its steering group is formed ([GOVERNANCE.md](docs/GOVERNANCE.md)). A PR that changes
-a rule without that conversation will be asked for the conversation, not merged.
+([ADR-0004](docs/adr/0004-versioned-frozen-rubrics.md)). The standard is not frozen: until its steering
+group exists, the acting maintainer decides, on the record and reversibly
+([GOVERNANCE.md](docs/GOVERNANCE.md)). A PR that changes a rule without that conversation will be asked
+for the conversation, not merged.
 
 **A finding you think is wrong** — that is the implementation's problem, not the standard's.
 [CHALLENGE.md](docs/CHALLENGE.md) has the routes.
