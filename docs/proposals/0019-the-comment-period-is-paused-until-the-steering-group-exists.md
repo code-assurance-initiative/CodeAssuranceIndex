@@ -8,7 +8,7 @@
   ([decision 0011](../decisions/0011-interim-pragmatic-governance.md)). This changes the procedure under which every
   other proposal is decided, so the conflict is general. It moves no number.
 - **Moves scores:** no.
-- **Status:** Accepted by [decision 0019](../decisions/0019-the-comment-period-is-paused-until-the-steering-group-exists.md)
+- **Status:** Superseded by [proposal 0039](0039-the-comment-period-runs-again.md) and [decision 0039](../decisions/0039-the-comment-period-runs-again.md); it was accepted by [decision 0019](../decisions/0019-the-comment-period-is-paused-until-the-steering-group-exists.md)
 
 ## Problem
 

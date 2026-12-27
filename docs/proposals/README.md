@@ -40,10 +40,10 @@ link the decision that moved it. A change of mind after a decision is a new prop
 ## Who decides, today
 
 Until the steering group exists, the acting maintainer decides, for the CAI team: today that is
-**Jimmy Borch**, who is the whole team. A score-moving proposal may only be accepted by the acting maintainer if no
-unresolved objection remains from a commenter not affiliated with the proposer; otherwise it waits for the steering
-group ([GOVERNANCE.md](../GOVERNANCE.md)). The acting maintainer also maintains Watchdog, an engine measured by the
-benchmark, so a decision on a proposal that particularly affects Watchdog says so.
+**Jimmy Borch**, who is the whole team. That holds for a score-moving proposal too. The comment period runs after the
+decision, and an unresolved objection from a commenter not affiliated with the proposer reopens it
+([GOVERNANCE.md](../GOVERNANCE.md)). The acting maintainer also maintains the Canine Code Analyzer (CCA), an engine measured
+by the benchmark, so a decision on a proposal that particularly affects it says so.
 
 ## Template
 
@@ -104,7 +104,7 @@ Anything the proposer cannot settle alone. The decision answers each one.
 | [0016](0016-retire-ac7-a11y-enforcement.md) | Retire AC7, accessibility enforcement, and leave its advice to the markup dimensions | 2026-11-11 | Accepted by [decision 0016](../decisions/0016-retire-ac7-a11y-enforcement.md) |
 | [0017](0017-m1-and-m3-say-what-they-read.md) | M1 and M3 say what they read; project naming leaves M3 | 2026-11-11 | Accepted by [decision 0017](../decisions/0017-m1-and-m3-say-what-they-read.md) |
 | [0018](0018-retire-d9-test-distribution.md) | Retire D9, test distribution | 2026-11-11 | Accepted by [decision 0018](../decisions/0018-retire-d9-test-distribution.md) |
-| [0019](0019-the-comment-period-is-paused-until-the-steering-group-exists.md) | The comment period is paused until the steering group exists | 2026-11-11 | Accepted by [decision 0019](../decisions/0019-the-comment-period-is-paused-until-the-steering-group-exists.md) |
+| [0019](0019-the-comment-period-is-paused-until-the-steering-group-exists.md) | The comment period is paused until the steering group exists | 2026-11-11 | Superseded by [proposal 0039](0039-the-comment-period-runs-again.md) and [decision 0039](../decisions/0039-the-comment-period-runs-again.md) |
 | [0020](0020-d4-and-r10-score-the-share-of-lines-in-a-copy.md) | D4 and R10 score the share of lines in a copy | 2026-11-13 | Accepted by [decision 0020](../decisions/0020-d4-and-r10-score-the-share-of-lines-in-a-copy.md) |
 | [0021](0021-d35-reads-recent-history.md) | D35 reads the recent history, so a broken coupling leaves the reading | 2026-11-21 | Accepted by [decision 0021](../decisions/0021-d35-reads-recent-history.md) |
 | 0022, 0023 | Held for two drafts in preparation (D16 Bus Factor, D6 Cohesion), filed when ready | | |
@@ -122,3 +122,4 @@ Anything the proposer cannot settle alone. The decision answers each one.
 | [0036](0036-incidental-frontend-applies-to-all-frontend-dimensions.md) | The incidental-frontend rule of R4 applies to the other frontend dimensions | 2026-12-22 | Accepted by [decision 0036](../decisions/0036-incidental-frontend-applies-to-all-frontend-dimensions.md) |
 | [0037](0037-r9-reads-module-cycles-in-rust.md) | R9 reads import cycles between Rust modules too | 2026-12-23 | Rejected by [decision 0037](../decisions/0037-r9-reads-import-cycles-between-rust-modules-too.md) |
 | [0038](0038-d26-grades-tangled-parts-as-well-as-separable-ones.md) | D26 grades an oversized project's tangled parts as well as its separable ones | 2026-12-23 | Rejected by [decision 0038](../decisions/0038-d26-grades-tangled-parts-as-well-as-separable-ones.md) |
+| [0039](0039-the-comment-period-runs-again.md) | The comment period runs again | 2026-12-27 | Accepted by [decision 0039](../decisions/0039-the-comment-period-runs-again.md) |
