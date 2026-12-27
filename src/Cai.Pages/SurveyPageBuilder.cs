@@ -148,7 +148,7 @@ public static class SurveyPageBuilder
         sections.Add(Prose(
             "system-overview", "What this system is", latest.Narration?.SystemOverview, latest.Producer));
         sections.Add(Prose(
-            "changelog", "How this codebase got here", latest.Narration?.Changelog, latest.Producer));
+            "changelog", "How this codebase got here", PublishedChangelog.Of(latest.Narration?.Changelog), latest.Producer));
 
         // ★ AFTER THE MEASUREMENT AND BEFORE THE PROVENANCE. A reader who got this far and liked what
         //   they read has nowhere to go; an invitation that INTERRUPTS the evidence is an advert, and
