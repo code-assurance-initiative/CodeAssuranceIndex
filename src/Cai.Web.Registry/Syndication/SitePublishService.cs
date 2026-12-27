@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Cai.Delivery;
 using Cai.Pages;
+using Cai.Scoring;
 
 namespace Cai.Web.Registry;
 
@@ -51,6 +52,7 @@ public sealed class SitePublishService(
     IRegistryStore store,
     ISiteSyndication syndication,
     SiteSweepMemory memory,
+    RubricCatalogStore rubrics,
     TimeProvider clock,
     ILogger<SitePublishService> logger)
 {
@@ -242,8 +244,11 @@ public sealed class SitePublishService(
     {
         var pages = new List<SurveyPage>();
 
-        // One portrait per subject.
-        pages.AddRange(records.Select(SurveyPageBuilder.Build).OfType<SurveyPage>());
+        // One portrait per subject, among the others in its language and with its checks named by the rules it was scored under.
+        var peers = SurveyPeers.Of(records, takenAt);
+        pages.AddRange(records
+            .Select(r => SurveyPageBuilder.Build(r, ProducerListing.Published, peers, rubrics.Get(r.Latest.RubricVersion)))
+            .OfType<SurveyPage>());
 
         // The catalogue: the index over the field guides, and the guides themselves.
         pages.Add(SurveyIndexBuilder.Build(records, takenAt));

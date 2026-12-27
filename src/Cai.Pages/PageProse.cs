@@ -27,6 +27,9 @@ internal static class PageProse
     public static string Paragraph(string? text) =>
         string.IsNullOrWhiteSpace(text) ? string.Empty : $"<p>{Escape(text.Trim())}</p>";
 
+    /// <summary>One paragraph of an already-escaped fragment, which may carry links and emphasis.</summary>
+    public static string ParagraphOf(string fragment) => $"<p>{fragment}</p>";
+
     /// <summary>A bullet list of already-escaped item fragments; empty when there are no items.</summary>
     public static string List(IEnumerable<string> items)
     {

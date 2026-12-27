@@ -29,22 +29,21 @@ public sealed class CountsNameTheirOwnPluralTests
 {
     /// <summary>★★ The first page ever published about a codebase.</summary>
     [Fact]
-    public void A_subject_measured_once_has_one_measurement_over_time()
+    public void A_subject_measured_once_has_one_measurement()
     {
         var json = Json(SurveyPageBuilder.Build(SurveyRecord.From([Reading("2026-08-30T09:00:00Z", 72.4)])));
 
-        Assert.Contains("measurement over time", json, StringComparison.Ordinal);
+        Assert.Contains("1 measurement\\\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("1 measurements", json, StringComparison.Ordinal);
-        Assert.DoesNotContain(">measurements over time<", json, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_subject_measured_twice_has_measurements_over_time()
+    public void A_subject_measured_twice_has_measurements()
     {
         var json = Json(SurveyPageBuilder.Build(SurveyRecord.From(
             [Reading("2026-06-30T09:00:00Z", 61.0), Reading("2026-08-30T09:00:00Z", 72.4)])));
 
-        Assert.Contains("measurements over time", json, StringComparison.Ordinal);
+        Assert.Contains("2 measurements\\\"", json, StringComparison.Ordinal);
     }
 
     /// <summary>★ A survey that resolved a single dimension is a real, degraded survey.</summary>

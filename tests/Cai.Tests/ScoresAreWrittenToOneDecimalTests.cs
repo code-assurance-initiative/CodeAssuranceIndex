@@ -81,8 +81,7 @@ public sealed class ScoresAreWrittenToOneDecimalTests
         var json = PageText.Json(SurveyPageBuilder.Build(SurveyRecord.From([Scored(54)])));
 
         Assert.Contains("54.0", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("Where 54 sits", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("scored 54 on", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("54 out of", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\\\"54\\\"", json, StringComparison.Ordinal);
     }
 
@@ -92,7 +91,7 @@ public sealed class ScoresAreWrittenToOneDecimalTests
     {
         var json = PageText.Json(SurveyPageBuilder.Build(SurveyRecord.From([Scored(78.2)])));
 
-        Assert.Contains("Where 78.2 sits", json, StringComparison.Ordinal);
+        Assert.Contains("78.2 out of 100", json, StringComparison.Ordinal);
         Assert.DoesNotContain("78.20", json, StringComparison.Ordinal);
     }
 

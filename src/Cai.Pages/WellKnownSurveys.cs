@@ -14,10 +14,13 @@ internal static class WellKnownSurveys
 {
     private const string ResourceName = "Cai.Pages.well-known-surveys.txt";
 
-    /// <summary>The addresses of the surveys this repository names, as <see cref="SurveyAddress"/> writes them.</summary>
-    public static IReadOnlySet<string> Published { get; } = Read();
+    /// <summary>The addresses of the surveys this repository names, as <see cref="SurveyAddress"/> writes them, best known first.</summary>
+    public static IReadOnlyList<string> InOrder { get; } = Read();
 
-    private static HashSet<string> Read()
+    /// <summary>The same addresses, to ask whether a survey is one of them.</summary>
+    public static IReadOnlySet<string> Published { get; } = InOrder.ToHashSet(StringComparer.Ordinal);
+
+    private static List<string> Read()
     {
         using var stream = typeof(WellKnownSurveys).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"{ResourceName} is not embedded.");
@@ -27,10 +30,10 @@ internal static class WellKnownSurveys
 
     /// <summary>One GitHub <c>owner/name</c> a line; a line that opens with # is a note.</summary>
     /// <exception cref="InvalidOperationException">A line that is no project: one lost line is one survey nobody finds.</exception>
-    internal static HashSet<string> Addresses(string text) =>
-        text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    internal static List<string> Addresses(string text) =>
+        [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(line => !line.StartsWith('#'))
             .Select(line => SurveyAddress.For("github.com", line)
                 ?? throw new InvalidOperationException($"'{line}' in {ResourceName} is not an owner/name."))
-            .ToHashSet(StringComparer.Ordinal);
+            .Distinct(StringComparer.Ordinal)];
 }

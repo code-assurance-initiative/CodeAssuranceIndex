@@ -207,5 +207,29 @@
     "panels",
     "reference",
     "tip"
+  ],
+  "cai-figure-scale": [
+    "data"
+  ],
+  "cai-figure-facts": [
+    "data"
+  ],
+  "cai-figure-bars": [
+    "data"
+  ],
+  "cai-figure-checks": [
+    "data"
+  ],
+  "cai-figure-areas": [
+    "data"
+  ],
+  "cai-figure-history": [
+    "data"
+  ],
+  "cai-figure-place": [
+    "data"
+  ],
+  "cai-figure-scores": [
+    "data"
   ]
 }
