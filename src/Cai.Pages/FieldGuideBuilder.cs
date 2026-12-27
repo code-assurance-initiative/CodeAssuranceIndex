@@ -21,6 +21,9 @@ public static class FieldGuideBuilder
     /// <summary>How much of the index a survey resolved.</summary>
     private static readonly Basis DepthBasis = Basis.Of("dimension", "dimensions");
 
+    /// <summary>How many well-known projects stand before the full list; the rest stand after it.</summary>
+    private const int BestKnownFirst = 25;
+
     /// <summary>The guide for a field, or null when that field has no guide.</summary>
     /// <remarks>
     /// ★ THE NULL COMES FROM <see cref="LanguageField.GuidePath"/> AND NOWHERE ELSE. A second condition
@@ -38,6 +41,16 @@ public static class FieldGuideBuilder
         var title = $"{name} codebases, measured";
         var ranked = field.Subjects;
         var totalLoc = ranked.Sum(r => (long)r.Latest.Evidence.ProductionLoc);
+
+        // ★ The projects people look for, before three thousand ordered by score; and a way to each page search engines are pointed to.
+        var bySurvey = ranked.Select(r => (Path: SurveyAddress.For(r.Latest.Subject.Host, r.Latest.Subject.Repository), Record: r))
+            .Where(s => s.Path is not null).GroupBy(s => s.Path!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Record, StringComparer.Ordinal);
+        var known = WellKnownSurveys.InOrder.Where(bySurvey.ContainsKey).Select(p => new
+        {
+            label = bySurvey[p].Latest.Subject.Repository,
+            href = $"/{p}/",
+            score = bySurvey[p].Latest.Verdict.Cai,
+        }).ToList();
 
         var children = new List<object?>
         {
@@ -65,6 +78,11 @@ public static class FieldGuideBuilder
                     : null,
                 totalLoc > 0 ? PageNodes.Stat(PageProse.Compact(totalLoc), "lines in total") : null),
 
+            known.Count == 0 ? null : PageNodes.Section(null, "best-known",
+                PageNodes.Heading(2, $"The best-known {name} projects"),
+                PageNodes.RichText(PageProse.Paragraph("Chosen by their stars on GitHub, never by their score.")),
+                PageNodes.Widget("cai-figure-scores", ("data", JsonSerializer.Serialize(known.Take(BestKnownFirst))))),
+
             // The codebases, with the shape of the field drawn over them and a way through them.
             PageNodes.Section(
                 null,
@@ -74,6 +92,9 @@ public static class FieldGuideBuilder
                     ("heading", "The codebases"),
                     ("projects", SubjectRows(ranked)),
                     ("empty-text", $"No {name} codebase here matches that."))),
+            known.Count <= BestKnownFirst ? null : PageNodes.Section(null, "more-well-known",
+                PageNodes.Heading(2, $"More well-known {name} projects"),
+                PageNodes.Widget("cai-figure-scores", ("data", JsonSerializer.Serialize(known.Skip(BestKnownFirst))))),
         };
 
         return new SurveyPage(path, title, Description(name, ranked.Count, field.Median), PageNodes.Section([.. children]));

@@ -137,6 +137,40 @@ public sealed class FieldGuideTests
         Assert.Contains("8 published measured codebases", Json(SurveyIndexBuilder.Build(records, TakenAt)), StringComparison.Ordinal);
     }
 
+    /// <summary>★ The best known stand first, in the order of how known they are and not of their score; the rest stand after the full list.</summary>
+    [Fact]
+    public void The_best_known_projects_are_named_first_and_every_one_is_named()
+    {
+        List<DeliveryPayload> Known(int count) => [.. WellKnownSurveys.InOrder.Take(count).Select((path, i) =>
+        {
+            var reading = Reading("rust", i, 10 + i);
+            return reading with { Subject = reading.Subject with { Repository = path["surveys/github/".Length..] } };
+        })];
+        SurveyPage Guide(int known) => FieldGuideBuilder.Build(Assert.Single(SurveyCorpus.Fields(
+            [.. Subjects("rust", 5, 99), .. Known(known).AsEnumerable().Reverse().Select(d => SurveyRecord.From([d]))])))!;
+        List<string> Lists(SurveyPage page)
+        {
+            var lists = new List<string>();
+            PageShape.Walk(JsonSerializer.SerializeToElement(page.Node), node =>
+            {
+                if (node.TryGetProperty("tag", out var tag) && tag.GetString() is "cai-figure-scores" or "cai-survey-list")
+                {
+                    lists.Add(node.GetProperty("props").TryGetProperty("data", out var data) ? data.GetString()! : "all");
+                }
+            });
+            return lists;
+        }
+
+        Assert.Equal(["all"], Lists(Guide(0)));
+        Assert.Equal(2, Lists(Guide(25)).Count);
+
+        var lists = Lists(Guide(40));
+        Assert.Equal("all", lists[1]);
+        var named = new[] { lists[0], lists[2] }.Select(l => JsonSerializer.Deserialize<List<JsonElement>>(l)!.Select(p => p.GetProperty("href").GetString()!.Trim('/')).ToList()).ToList();
+        Assert.Equal(25, named[0].Count);
+        Assert.Equal(WellKnownSurveys.InOrder.Take(40), named.SelectMany(n => n));
+    }
+
     // ---------------------------------------------------------------- fixtures
 
     private static readonly DateTimeOffset TakenAt = new(2026, 9, 22, 0, 0, 0, TimeSpan.Zero);
