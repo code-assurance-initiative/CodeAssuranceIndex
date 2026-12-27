@@ -259,6 +259,16 @@ public sealed class SurveyPageShapeTests
     }
 
     [Fact]
+    public void One_lens_that_stayed_dark_is_one()
+    {
+        var all = LensCatalog.All.Where(l => !l.Core).Select(l => new DeliveryLens { Lens = l.Key, Score = 50, Band = "Adequate" }).ToList();
+        string Said(int dark) => Reading(Page(Delivery() with { Verdict = Delivery().Verdict with { Lenses = [.. all.Skip(dark)] } })).Single(r => r.Contains("stayed dark", StringComparison.Ordinal));
+
+        Assert.Contains(" lens stayed dark: this codebase's architecture does not call for it.", Said(1), StringComparison.Ordinal);
+        Assert.Contains(" lenses stayed dark: this codebase's architecture does not call for them.", Said(2), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_cannot_be_said_is_left_out()
     {
         // One measurement, a language too few projects are written in, and rules the registry does not hold.

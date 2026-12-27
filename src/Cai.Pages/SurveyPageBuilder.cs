@@ -407,8 +407,7 @@ public static class SurveyPageBuilder
         var names = dark.Count == 1
             ? $"The {dark[0]} lens"
             : $"The {string.Join(", ", dark.Take(dark.Count - 1))} and {dark[^1]} lenses";
-        var verb = dark.Count == 1 ? "stayed dark" : "stayed dark";
-        return $"{names} {verb}: this codebase's architecture does not call for them. A lens that does not "
+        return $"{names} stayed dark: this codebase's architecture does not call for {(dark.Count == 1 ? "it" : "them")}. A lens that does not "
              + "apply is a result, not a gap.";
     }
 
