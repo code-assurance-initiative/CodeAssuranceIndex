@@ -58,6 +58,8 @@ public static class CorpusAdvisoryPages
         var cut = reading.Advisories;
         var pages = new List<SurveyPage>();
 
+        // ★ ONE PAGE PER ADVISORY AND PER PACKAGE IS THOUSANDS OF PAGES THAT EACH SAY ONE NUMBER. They are for the reader who
+        //   followed a link to them; a search engine is pointed to the two indexes, which say them together.
         var advisories = new List<(string Id, AdvisoryStat Stat, string Path)>();
         foreach (var (id, stat) in cut.ByAdvisory.OrderByDescending(kv => kv.Value.Surveys).ThenBy(kv => kv.Key, StringComparer.Ordinal))
         {
@@ -67,7 +69,7 @@ public static class CorpusAdvisoryPages
             }
 
             advisories.Add((id, stat, path));
-            pages.Add(AdvisoryPage(id, path, stat, cut, takenAt));
+            pages.Add(AdvisoryPage(id, path, stat, cut, takenAt) with { Listed = false });
         }
 
         var packages = new List<(string Name, PackageStat Stat, string Path)>();
@@ -79,7 +81,7 @@ public static class CorpusAdvisoryPages
             }
 
             packages.Add((name, stat, path));
-            pages.Add(PackagePage(name, path, stat, cut, reading, takenAt));
+            pages.Add(PackagePage(name, path, stat, cut, reading, takenAt) with { Listed = false });
         }
 
         if (advisories.Count > 0)

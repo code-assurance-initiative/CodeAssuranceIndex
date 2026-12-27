@@ -38,6 +38,18 @@ public sealed class CorpusAdvisoryPagesTests
         Assert.Contains(pages, p => p.Path == "state-of-the-corpus/advisory/cve-2026-0001");
     }
 
+    /// <summary>Thousands of pages that each say one number are not what a search engine should be shown; the two indexes are.</summary>
+    [Fact]
+    public void Search_engines_are_pointed_to_the_indexes_and_not_to_every_advisory_and_package()
+    {
+        var pages = CorpusAdvisoryPages.Build(Reading(Carrying("CVE-2026-0001", 3)), TakenAt);
+
+        Assert.Equal(
+            [CorpusAdvisoryPages.PathForAdvisoryIndex(), CorpusAdvisoryPages.PathForPackageIndex()],
+            pages.Where(p => p.Listed).Select(p => p.Path).Order(StringComparer.Ordinal));
+        Assert.Contains(pages, p => !p.Listed);
+    }
+
     /// <summary>★★ The figure itself says "at least" and names the blind spot — the hedge is the type's job.</summary>
     [Fact]
     public void The_reach_is_a_floor_that_names_its_own_blind_spot()

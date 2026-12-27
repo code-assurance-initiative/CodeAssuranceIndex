@@ -167,7 +167,10 @@ public static class SurveyPageBuilder
         sections.Add(PageNodes.Section(null, "elsewhere",
             PageNodes.Widget("cai-link-cards", ("links", Destinations(record, listing)))));
 
-        return new SurveyPage(path, title, MetaDescription(record), PageNodes.Section([.. sections]));
+        return new SurveyPage(path, title, MetaDescription(record), PageNodes.Section([.. sections]))
+        {
+            Listed = WellKnownSurveys.Published.Contains(path),
+        };
     }
 
     /// <summary>
