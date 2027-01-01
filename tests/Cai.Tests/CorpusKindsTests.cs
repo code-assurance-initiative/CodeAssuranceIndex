@@ -82,6 +82,24 @@ public sealed class CorpusKindsTests
         Assert.Empty(kinds.Values);
     }
 
+    /// <summary>Decision 0040: the codebases a facet says nothing about are a row of their own, and no row where nobody carries the facet.</summary>
+    [Fact]
+    public void The_codebases_no_value_is_stated_for_are_counted_per_facet()
+    {
+        var kinds = CorpusKinds.From(
+        [
+            Codebase(40, "Weak", Frameworks("react")),
+            Codebase(60, "Adequate", Industry("education")),
+            Codebase(70, "Strong", Industry("education")),
+        ]);
+
+        var frameworks = Assert.Single(kinds.Unstated, v => v.Facet == "frameworks");
+        Assert.Equal(2, frameworks.Codebases);
+        Assert.Equal(65, frameworks.Median, 3);
+        Assert.Equal(1, Assert.Single(kinds.Unstated, v => v.Facet == "industry").Codebases);
+        Assert.DoesNotContain(kinds.Unstated, v => v.Facet is "platforms" or "architecture");
+    }
+
     /// <summary>★ A value this build does not know (a newer MINOR's) is left out, never counted under its raw word.</summary>
     [Fact]
     public void An_unknown_value_is_left_out()

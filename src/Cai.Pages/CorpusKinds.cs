@@ -12,6 +12,9 @@ namespace Cai.Pages;
 /// <para>★ THE NEWEST DELIVERY IS THE READING, as everywhere on the sheet. A codebase tagged once and untagged since is not counted on
 /// the strength of an older delivery.</para>
 ///
+/// <para>★ THE CODEBASES A FACET SAYS NOTHING ABOUT ARE A ROW OF THEIR OWN (decision 0040), so a reader sees how much of the population a
+/// panel covers. The row is named for what is known, that none is stated: it is not a value, and it never says the property is absent.</para>
+///
 /// <para>★ THE ROWS ARE THE DATA'S. A value nobody carries is no row, and a facet nobody carries is no panel (decision 0030): the
 /// values the standard defines are in subject-tags.md §3, not repeated on the sheet.</para>
 /// </remarks>
@@ -20,10 +23,14 @@ public sealed record CorpusKinds
     /// <summary>The five bands, lowest first, in the words a delivery's verdict carries them.</summary>
     public static readonly IReadOnlyList<string> BandOrder = ["Critical", "Weak", "Adequate", "Strong", "Exemplary"];
 
-    private CorpusKinds(KindStat? all, IReadOnlyList<KindStat> values)
+    /// <summary>The <see cref="KindStat.Value"/> of an <see cref="Unstated"/> row; no value of the standard is written this way.</summary>
+    public const string UnstatedValue = "(none stated)";
+
+    private CorpusKinds(KindStat? all, IReadOnlyList<KindStat> values, IReadOnlyList<KindStat> unstated)
     {
         All = all;
         Values = values;
+        Unstated = unstated;
     }
 
     /// <summary>Every codebase in the population together, or null when no newest delivery carries a tag this build knows.</summary>
@@ -31,6 +38,9 @@ public sealed record CorpusKinds
 
     /// <summary>One entry per value with at least one carrier, facet by facet in the order of <see cref="SubjectTagWords.Facets"/>.</summary>
     public IReadOnlyList<KindStat> Values { get; }
+
+    /// <summary>Per facet somebody carries a value of, the codebases of the population that no value of it is stated for, when there are any.</summary>
+    public IReadOnlyList<KindStat> Unstated { get; }
 
     /// <summary>Fold the corpus by kind of software.</summary>
     /// <param name="records">One record per measured codebase.</param>
@@ -47,10 +57,11 @@ public sealed record CorpusKinds
 
         if (carriers.Count == 0)
         {
-            return new CorpusKinds(null, []);
+            return new CorpusKinds(null, [], []);
         }
 
         var values = new List<KindStat>();
+        var unstated = new List<KindStat>();
         foreach (var facet in SubjectTagWords.Facets)
         {
             foreach (var value in facet.Values)
@@ -61,9 +72,15 @@ public sealed record CorpusKinds
                     values.Add(KindStat.Of(facet.Key, value, carrying));
                 }
             }
+
+            var silent = carriers.Where(c => c.Values.All(v => v.Facet != facet.Key)).Select(c => c.Record).ToList();
+            if (silent.Count > 0 && silent.Count < carriers.Count)
+            {
+                unstated.Add(KindStat.Of(facet.Key, UnstatedValue, silent));
+            }
         }
 
-        return new CorpusKinds(KindStat.Of("all", "all", [.. carriers.Select(c => c.Record)]), values);
+        return new CorpusKinds(KindStat.Of("all", "all", [.. carriers.Select(c => c.Record)]), values, unstated);
     }
 }
 

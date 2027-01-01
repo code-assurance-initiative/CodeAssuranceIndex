@@ -592,7 +592,7 @@ public static class CorpusSheetBuilder
             return null;
         }
 
-        var shown = kinds.Values.SelectMany(v => new[] { v.LowerQuartile, v.UpperQuartile })
+        var shown = kinds.Values.Concat(kinds.Unstated).SelectMany(v => new[] { v.LowerQuartile, v.UpperQuartile })
             .Append(all.LowerQuartile).Append(all.UpperQuartile).ToList();
         var reference = new
         {
@@ -610,20 +610,22 @@ public static class CorpusSheetBuilder
             var rows = kinds.Values.Where(v => v.Facet == facet.Key)
                 .OrderByDescending(v => v.Median)
                 .ThenBy(v => v.Value, StringComparer.Ordinal)
+                .Concat(kinds.Unstated.Where(v => v.Facet == facet.Key))
                 .Select(v =>
                 {
+                    var label = SubjectTagWords.Labels.GetValueOrDefault(v.Value, "None stated");
                     var light = PrecisionLight.Of(v.Codebases);
                     var difference = v.Median - all.Median;
                     return new
                     {
-                        label = SubjectTagWords.Labels[v.Value],
+                        label,
                         light = LightJson(light),
                         median = Math.Round(v.Median, 1),
                         q1 = Math.Round(v.LowerQuartile, 1),
                         q3 = Math.Round(v.UpperQuartile, 1),
                         above = v.Median >= all.Median,
                         faded = light.Level is PrecisionLevel.Red,
-                        tip = $"{SubjectTagWords.Labels[v.Value]}: median {Score(v.Median)} across {PageProse.Count(v.Codebases)} "
+                        tip = $"{label}: median {Score(v.Median)} across {PageProse.Count(v.Codebases)} "
                             + $"{(v.Codebases == 1 ? "codebase" : "codebases")}, middle half {Score(v.LowerQuartile)} to "
                             + $"{Score(v.UpperQuartile)}; {Score(Math.Abs(difference))} points {(difference >= 0 ? "above" : "below")} "
                             + "the median of all in this reading.",
@@ -661,7 +663,7 @@ public static class CorpusSheetBuilder
                 ("lede", $"What the codebases of one kind score, against all {PageProse.Count(all.Codebases)} in this reading that "
                     + "say what kind of software they are (dashed line: their median; shaded: their middle half). A kind is stated by "
                     + "the producer that measured the codebase, and only for a value it has checked on a random draw of its own "
-                    + "carriers. A tag describes the code and never moves its score."),
+                    + "carriers; the last row of a panel is the codebases no value is stated for, which does not say they have none. A tag describes the code and never moves its score."),
                 ("key", JsonSerializer.Serialize(
                     new { above = "Median above all in this reading", below = "Below", half = "Bar: the middle half", faded = "Faded: too few to read" },
                     IslandJson)),
