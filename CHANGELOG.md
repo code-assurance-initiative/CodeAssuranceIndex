@@ -24,6 +24,9 @@ move a score for unchanged evidence mints a new rubric version (see
   (`tools/rubric/test_classify_rubric_change.py`).
 
 ### Specification
+- **More kinds of software have a word** ([decision 0040](docs/decisions/0040-more-kinds-of-software.md)): 19 frameworks, the platforms
+  `web`, `server` and `desktop`, and the architectures `layered` and `event-driven` join [subject-tags.md](docs/spec/subject-tags.md) §3;
+  each panel of the corpus sheet's §5 ends with the codebases no value is stated for. Package MINOR 1.6. No score moves.
 - **Code-quality dimensions fold as items of the code-health lens** ([decision 0035](docs/decisions/0035-code-quality-dimensions-fold-as-items.md)):
   a lens whose catalog entry declares `foldsDimensionsAsItems: true` folds each scored dimension as its own item of the
   worst-first fold, at `10 × score × coverage`, instead of averaging it into a category first

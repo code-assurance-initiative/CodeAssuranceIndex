@@ -59,7 +59,8 @@ The sheet opens with an overview: one card per section, its headline figure, lin
    codebases whose owner could not be placed in a country, read like any other row.
 5. **§5 By kind of software** ([subject-tags.md](subject-tags.md)): over the codebases whose newest delivery carries a tag, one panel per
    facet somebody carries, a row per value somebody carries, each with its median and middle half against those of the whole population;
-   a row too few to read is faded; the values nobody carries are left to subject-tags.md §3
+   the last row of a panel, **None stated**, is the codebases of the population no value of that facet is stated for, which does not say
+   they have none ([decision 0040](../decisions/0040-more-kinds-of-software.md)); a row too few to read is faded; the values nobody carries are left to subject-tags.md §3
    ([decision 0030](../decisions/0030-the-corpus-sheet-names-only-the-kinds-somebody-carries.md)). Then every industry by band, each
    codebase in the band its own verdict states, and the industries too few to read named instead of drawn. The overview's share for §5 is
    taken over the codebases whose newest delivery is a package of MINOR 1.4 or later, the first that can carry a tag.

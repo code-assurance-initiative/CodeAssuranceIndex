@@ -45,9 +45,12 @@ where it disputes any other reading: with the producer ([CHALLENGE.md](../CHALLE
 
 ## 3. Values
 
+The values of [decision 0040](../decisions/0040-more-kinds-of-software.md) are in the package from MINOR 1.6, Flutter
+([decision 0028](../decisions/0028-flutter-is-a-framework-value.md)) from MINOR 1.5, every other from MINOR 1.4.
+
 A value names a property of the code, not how to find it. A new value is added here by pull request with its definition.
 
-**Architecture**: how the production code is organised. A codebase may have several.
+**Architecture**: how the production code as a whole is organised. A codebase may have several.
 
 | Value | The production code … |
 |---|---|
@@ -55,11 +58,26 @@ A value names a property of the code, not how to find it. A new value is added h
 | `clean-hexagonal-onion` | has a core that depends on no infrastructure; infrastructure and user interface depend on the core. |
 | `ddd-tactical` | models its domain with aggregates, entities, value objects and domain events. |
 | `cqrs` | separates the models or handlers that change state from those that read it. |
+| `layered` | is divided by technical role into layers (receiving requests or showing the user interface, business logic, data access), each in folders, packages or projects of its own, and the calls go from the outer layer down to data access. |
+| `event-driven` | has parts that work together by publishing events or messages that other parts subscribe to, over a message broker, a bus or an event dispatcher of its own. Handlers of user-interface events, and callbacks, do not count. |
 
-**Frameworks**: what the production code is built on, as its build files and code show. `aspnetcore` (ASP.NET Core), `fastapi` (FastAPI),
-`flutter` (Flutter, MINOR 1.5, [decision 0028](../decisions/0028-flutter-is-a-framework-value.md)), `react` (React), `spring-boot` (Spring Boot).
+**Frameworks**: what the production code is built on, as its build files and code show. A codebase that only mentions a framework, or
+holds it in an example or a test, is not built on it. `angular` (Angular), `aspnetcore` (ASP.NET Core), `axum` (Axum), `chi` (chi),
+`django` (Django), `express` (Express), `fastapi` (FastAPI), `flask` (Flask), `flutter` (Flutter), `gin` (Gin), `gorilla-mux` (Gorilla
+mux), `grpc` (gRPC), `hono` (Hono), `jetpack-compose` (Jetpack Compose), `laravel` (Laravel), `nestjs` (NestJS), `nextjs` (Next.js),
+`rails` (Ruby on Rails), `react` (React), `react-native` (React Native), `spring-boot` (Spring Boot), `streamlit` (Streamlit), `tauri`
+(Tauri), `vue` (Vue).
 
-**Platforms**: where the application runs, when that is one vendor's platform. `android` (Android), `ios` (iOS).
+**Platforms**: where the application that the production code makes runs. A codebase may have several. A library, or a tool for developers
+that is not itself such an application, runs neither on the web, on a server nor on the desktop.
+
+| Value | The application … |
+|---|---|
+| `android` | is an Android application, or a library made for them. |
+| `desktop` | has a window of its own on Windows, macOS or Linux. A program that runs in a terminal is not one. |
+| `ios` | is an iOS application, or a library made for them. |
+| `server` | keeps running and answers requests from other programs or browsers over a network. |
+| `web` | has a user interface that runs in a browser. |
 
 **Industry**: whom the software serves.
 

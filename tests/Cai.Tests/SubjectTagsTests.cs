@@ -44,6 +44,26 @@ public sealed class SubjectTagsTests
             StringComparison.Ordinal);
     }
 
+    /// <summary>Decision 0040: every value a facet of the corpus sheet names is one the schema admits, and the survey page has a name for it.</summary>
+    [Fact]
+    public void Every_value_the_sheet_names_is_admitted_and_has_its_words()
+    {
+        foreach (var facet in SubjectTagWords.Facets.Where(f => f.Key != "industry"))
+        {
+            List<SubjectTag> values = [.. facet.Values.Select(v => new SubjectTag { Value = v, Precision = 0.9, Judged = 12 })];
+            var tags = facet.Key switch
+            {
+                "frameworks" => new SubjectTags { Frameworks = values },
+                "platforms" => new SubjectTags { Platforms = values },
+                _ => new SubjectTags { Architecture = values },
+            };
+            Assert.Empty(DeliveryPackageSchema.Validate(Document(With(tags))));
+            Assert.All(facet.Values, v => Assert.True(SubjectTagWords.Names.ContainsKey(v) && SubjectTagWords.Labels.ContainsKey(v), v));
+        }
+
+        Assert.Equal("1.6", DeliverySchema.Current);
+    }
+
     /// <summary>Flutter is what the code is built on, not where it runs: the platforms do not admit it.</summary>
     [Fact]
     public void Flutter_is_not_a_platform() =>

@@ -124,3 +124,4 @@ Anything the proposer cannot settle alone. The decision answers each one.
 | [0037](0037-r9-reads-module-cycles-in-rust.md) | R9 reads import cycles between Rust modules too | 2026-12-23 | Rejected by [decision 0037](../decisions/0037-r9-reads-import-cycles-between-rust-modules-too.md) |
 | [0038](0038-d26-grades-tangled-parts-as-well-as-separable-ones.md) | D26 grades an oversized project's tangled parts as well as its separable ones | 2026-12-23 | Rejected by [decision 0038](../decisions/0038-d26-grades-tangled-parts-as-well-as-separable-ones.md) |
 | [0039](0039-the-comment-period-runs-again.md) | The comment period runs again | 2026-12-27 | Accepted by [decision 0039](../decisions/0039-the-comment-period-runs-again.md) |
+| [0040](0040-more-kinds-of-software.md) | More kinds of software have a word | 2027-01-01 | Accepted by [decision 0040](../decisions/0040-more-kinds-of-software.md) |
